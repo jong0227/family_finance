@@ -4,11 +4,11 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../core/design/theme.dart';
 import '../core/design/update_banner.dart';
 import '../features/home/home_screen.dart';
+import '../features/ledger/ledger_screen.dart';
 import '../features/more/more_screen.dart';
 import '../features/onboarding/onboarding_screen.dart';
 import '../features/recurring/recurring_screen.dart';
-import '../features/transactions/transactions_screen.dart';
-import '../features/trends/trends_screen.dart';
+import '../features/spending/spending_screen.dart';
 import 'session.dart';
 
 class FinanceApp extends StatelessWidget {
@@ -40,7 +40,7 @@ class _Gate extends ConsumerWidget {
   }
 }
 
-/// 하단 탭 5개 (SCREENS.md 1.1): 이번 달 · 추이 · 거래 · 정기 · 더보기.
+/// 하단 탭 5개 (SCREENS.md 1.1): 이번 달 · 지출(추이│거래) · 통장 · 정기 · 더보기.
 class AppShell extends StatefulWidget {
   const AppShell({super.key});
 
@@ -51,7 +51,7 @@ class AppShell extends StatefulWidget {
 class _AppShellState extends State<AppShell> {
   int _index = 0;
 
-  static const _pages = [HomeScreen(), TrendsScreen(), TransactionsScreen(), RecurringScreen(), MoreScreen()];
+  static const _pages = [HomeScreen(), SpendingScreen(), LedgerScreen(), RecurringScreen(), MoreScreen()];
 
   @override
   Widget build(BuildContext context) => Scaffold(
@@ -71,8 +71,8 @@ class _AppShellState extends State<AppShell> {
       labelBehavior: NavigationDestinationLabelBehavior.alwaysShow,
       destinations: const [
         NavigationDestination(icon: Icon(Icons.calendar_today_outlined), label: '이번 달'),
-        NavigationDestination(icon: Icon(Icons.show_chart), label: '추이'),
-        NavigationDestination(icon: Icon(Icons.receipt_long_outlined), label: '거래'),
+        NavigationDestination(icon: Icon(Icons.receipt_long_outlined), label: '지출'),
+        NavigationDestination(icon: Icon(Icons.account_balance_wallet_outlined), label: '통장'),
         NavigationDestination(icon: Icon(Icons.autorenew), label: '정기'),
         NavigationDestination(icon: Icon(Icons.more_horiz), label: '더보기'),
       ],

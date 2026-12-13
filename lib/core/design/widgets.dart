@@ -3,34 +3,45 @@ import 'package:flutter/material.dart';
 import '../format/won.dart';
 import 'tokens.dart';
 
-/// 카드 한 장(흰 바탕, 둥근 모서리 14, 그림자 없음). 카드 사이 간격 8(위아래 4씩).
+/// 카드 한 장(흰 바탕, 둥근 모서리 20, 안쪽 16, 그림자 없음). 카드 사이 간격 8(위아래 4씩).
+/// [onTap] 이 있으면 카드 전체가 눌린다.
 class Panel extends StatelessWidget {
-  const Panel({super.key, required this.child, this.padding = const EdgeInsets.all(AppGap.md)});
+  const Panel({super.key, required this.child, this.padding = const EdgeInsets.all(AppGap.lg), this.color, this.onTap});
   final Widget child;
   final EdgeInsets padding;
+  final Color? color;
+  final VoidCallback? onTap;
 
   @override
-  Widget build(BuildContext context) => Container(
-    margin: const EdgeInsets.symmetric(horizontal: AppGap.page, vertical: AppGap.xs),
-    padding: padding,
-    decoration: BoxDecoration(color: context.palette.surface, borderRadius: BorderRadius.circular(AppRadius.lg)),
-    child: child,
-  );
+  Widget build(BuildContext context) {
+    final inner = Padding(padding: padding, child: child);
+    return Padding(
+      padding: const EdgeInsets.symmetric(horizontal: AppGap.page, vertical: AppGap.xs),
+      child: Material(
+        color: color ?? context.palette.surface,
+        borderRadius: BorderRadius.circular(AppRadius.card),
+        clipBehavior: Clip.antiAlias,
+        child: onTap == null ? inner : InkWell(onTap: onTap, child: inner),
+      ),
+    );
+  }
 }
 
 /// 구획 카드(7.1 SectionCard): 머리(제목 · 오른쪽 요약)가 카드 **안** 첫 줄. 카드 밖 제목 줄을 없애 위아래 공간을 아낀다.
-/// [list] = 행 목록(AmountRow)을 담는 카드. 행이 좌우 4씩 들여 쓰므로 카드 안쪽은 8 — 글자 시작선은 어느 카드든 12로 같다.
+/// [list] = 행 목록(AmountRow)을 담는 카드. 행이 좌우 4씩 들여 쓰므로 카드 안쪽은 12 — 글자 시작선은 어느 카드든 16으로 같다.
+/// [onTap] 이 있으면 카드 전체가 눌린다.
 class SectionCard extends StatelessWidget {
-  const SectionCard({super.key, this.title, this.trailing, required this.child, this.list = false});
+  const SectionCard({super.key, this.title, this.trailing, required this.child, this.list = false, this.onTap});
   final String? title;
   final String? trailing;
   final Widget child;
   final bool list;
+  final VoidCallback? onTap;
 
   @override
   Widget build(BuildContext context) {
     final p = context.palette;
-    final inset = list ? AppGap.sm : AppGap.md;
+    final inset = list ? AppGap.md : AppGap.lg;
     final head = title == null
         ? null
         : Padding(
@@ -38,13 +49,14 @@ class SectionCard extends StatelessWidget {
             child: SizedBox(
               height: AppSize.sectionHead,
               child: Row(
+                mainAxisAlignment: MainAxisAlignment.spaceBetween,
                 children: [
                   Flexible(
                     child: Text(title!, style: AppText.title, overflow: TextOverflow.ellipsis),
                   ),
                   if (trailing != null) ...[
                     const SizedBox(width: AppGap.sm),
-                    Expanded(
+                    Flexible(
                       child: Text(
                         trailing!,
                         textAlign: TextAlign.right,
@@ -59,11 +71,12 @@ class SectionCard extends StatelessWidget {
             ),
           );
     return Panel(
+      onTap: onTap,
       padding: EdgeInsets.fromLTRB(
         inset,
-        head == null ? (list ? AppGap.xs : AppGap.md) : AppGap.sm,
+        head == null ? (list ? AppGap.xs : AppGap.lg) : AppGap.md,
         inset,
-        list ? AppGap.xs : AppGap.md,
+        list ? AppGap.xs : AppGap.lg,
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -112,6 +125,18 @@ class MoneyText extends StatelessWidget {
   }
 }
 
+/// 행 오른쪽 끝에 붙는 금액 묶음. 남는 폭은 왼쪽 글자가 쓰고, 큰 글자에서는 줄여서 넘치지 않게 한다.
+class TrailingFit extends StatelessWidget {
+  const TrailingFit({super.key, required this.child});
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) => ConstrainedBox(
+    constraints: const BoxConstraints(maxWidth: AppSize.trailingMax),
+    child: FittedBox(fit: BoxFit.scaleDown, alignment: Alignment.centerRight, child: child),
+  );
+}
+
 /// 요약 숫자 하나. 숫자 먼저, 라벨은 작게. 숫자에 색을 줄 때는 [sub] 에 글자로도 판단을 쓴다(색만으로 전하지 않기).
 class KpiTile extends StatelessWidget {
   const KpiTile({super.key, required this.label, required this.value, this.sub, this.valueColor});
@@ -124,8 +149,8 @@ class KpiTile extends StatelessWidget {
     final p = context.palette;
     return Expanded(
       child: Container(
-        padding: const EdgeInsets.symmetric(horizontal: AppGap.md, vertical: AppGap.cozy),
-        decoration: BoxDecoration(color: p.surface, borderRadius: BorderRadius.circular(AppRadius.lg)),
+        padding: const EdgeInsets.symmetric(horizontal: AppGap.lg, vertical: AppGap.md),
+        decoration: BoxDecoration(color: p.surface, borderRadius: BorderRadius.circular(AppRadius.card)),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
@@ -212,10 +237,7 @@ class BudgetRow extends StatelessWidget {
                     ),
                     Container(
                       width: over ? planX : fill,
-                      decoration: BoxDecoration(
-                        color: p.textSub.withValues(alpha: AppAlpha.barFill),
-                        borderRadius: r,
-                      ),
+                      decoration: BoxDecoration(color: p.accent, borderRadius: r),
                     ),
                     if (over)
                       Positioned(
@@ -305,6 +327,7 @@ class AmountRow extends StatelessWidget {
     this.selected = false,
     this.dimmed = false,
     this.divider = true,
+    this.barRatio,
   });
   final String title;
   final String? sub;
@@ -322,6 +345,9 @@ class AmountRow extends StatelessWidget {
   /// 아래 1px 선. 목록의 마지막 행은 끈다.
   final bool divider;
 
+  /// 0~1: 글자 아래 얇은 강조색 막대(가장 큰 항목 대비). null 이면 막대 없음.
+  final double? barRatio;
+
   @override
   Widget build(BuildContext context) {
     final row = _row(context);
@@ -336,49 +362,221 @@ class AmountRow extends StatelessWidget {
       child: Container(
         constraints: const BoxConstraints(minHeight: AppSize.row),
         padding: const EdgeInsets.symmetric(vertical: AppGap.snug, horizontal: AppGap.xs),
-        // 선택은 판단이 아니므로 의미색(info) 대신 무채색 면.
+        // 선택은 판단이 아니므로 의미색(info) 대신 강조색의 옅은 면.
         decoration: BoxDecoration(
-          color: selected ? p.surfaceMuted : null,
+          color: selected ? p.accentSoft : null,
           borderRadius: selected ? BorderRadius.circular(AppRadius.md) : null,
           border: selected || !divider ? null : Border(bottom: BorderSide(color: p.line)),
         ),
-        child: Row(
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            if (leading != null) ...[leading!, const SizedBox(width: AppGap.sm)],
-            Expanded(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(
-                    title,
-                    style: selected ? AppText.bodyStrong : AppText.body,
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
+            Row(
+              children: [
+                if (leading != null) ...[leading!, const SizedBox(width: AppGap.sm)],
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        title,
+                        style: selected ? AppText.bodyStrong : AppText.body,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                      ),
+                      if (sub != null)
+                        Text(
+                          sub!,
+                          style: AppText.caption.copyWith(color: p.textSub).tnum,
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                        ),
+                    ],
                   ),
-                  if (sub != null)
-                    Text(
-                      sub!,
-                      style: AppText.caption.copyWith(color: p.textSub).tnum,
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                    ),
-                ],
-              ),
-            ),
-            const SizedBox(width: AppGap.sm),
-            MoneyText(amount, color: amountColor),
-            if (onTap != null)
-              Padding(
-                padding: const EdgeInsets.only(left: AppGap.xxs),
-                child: Icon(
-                  selected ? Icons.close : Icons.chevron_right,
-                  size: AppSize.icon,
-                  color: selected ? p.ink : p.textMuted,
                 ),
-              ),
+                const SizedBox(width: AppGap.sm),
+                MoneyText(amount, color: amountColor),
+                if (onTap != null)
+                  Padding(
+                    padding: const EdgeInsets.only(left: AppGap.xxs),
+                    child: Icon(
+                      selected ? Icons.close : Icons.chevron_right,
+                      size: AppSize.icon,
+                      color: selected ? p.accent : p.textMuted,
+                    ),
+                  ),
+              ],
+            ),
+            if (barRatio != null) ...[const SizedBox(height: AppGap.xs), ThinBar(ratio: barRatio!)],
           ],
         ),
       ),
     );
+  }
+}
+
+/// 얇은 가로 막대 한 줄: 채움 [ratio](0~1). 기본은 강조색, 빈 부분은 옅은 면.
+class ThinBar extends StatelessWidget {
+  const ThinBar({super.key, required this.ratio, this.color, this.height = AppSize.barThin});
+  final double ratio;
+  final Color? color;
+  final double height;
+
+  @override
+  Widget build(BuildContext context) {
+    final p = context.palette;
+    final r = BorderRadius.circular(AppRadius.pill);
+    final f = ratio.isNaN ? 0.0 : ratio.clamp(0.0, 1.0);
+    return SizedBox(
+      height: height,
+      child: DecoratedBox(
+        decoration: BoxDecoration(color: p.surfaceMuted, borderRadius: r),
+        child: Align(
+          alignment: Alignment.centerLeft,
+          child: FractionallySizedBox(
+            widthFactor: f,
+            heightFactor: 1,
+            child: DecoratedBox(
+              decoration: BoxDecoration(color: color ?? p.accent, borderRadius: r),
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+/// 한 막대를 여러 칸으로 나눈 가로 막대. 칸 길이는 [scale] 대비 값 비율(기본: 칸 합계). 칸 사이는 2px 틈.
+class SegmentBar extends StatelessWidget {
+  const SegmentBar({super.key, required this.parts, this.scale, this.height = AppSize.barRow});
+  final List<({double value, Color color})> parts;
+  final double? scale;
+  final double height;
+
+  static const _gap = 2.0;
+
+  @override
+  Widget build(BuildContext context) {
+    final p = context.palette;
+    final r = BorderRadius.circular(AppRadius.pill);
+    final total = scale ?? parts.fold<double>(0, (a, e) => a + e.value);
+    return SizedBox(
+      height: height,
+      child: LayoutBuilder(
+        builder: (context, c) {
+          final w = c.maxWidth;
+          final children = <Widget>[];
+          var x = 0.0;
+          if (total > 0) {
+            for (final e in parts) {
+              if (e.value <= 0) continue;
+              final len = (w * e.value / total).clamp(0.0, w - x);
+              final shown = (len - (children.isEmpty ? 0 : _gap)).clamp(0.0, w);
+              children.add(
+                Positioned(
+                  left: x + (children.isEmpty ? 0 : _gap),
+                  width: shown,
+                  top: 0,
+                  bottom: 0,
+                  child: DecoratedBox(
+                    decoration: BoxDecoration(color: e.color, borderRadius: r),
+                  ),
+                ),
+              );
+              x += len;
+            }
+          }
+          return DecoratedBox(
+            decoration: BoxDecoration(color: p.surfaceMuted, borderRadius: r),
+            child: Stack(children: children),
+          );
+        },
+      ),
+    );
+  }
+}
+
+/// 링 게이지(Copilot 식): 둘레의 [ratio] 만큼 [color] 로 채운다. 가운데에 [child].
+class RingGauge extends StatelessWidget {
+  const RingGauge({super.key, required this.ratio, required this.color, this.size = AppSize.ring, this.child});
+  final double ratio;
+  final Color color;
+  final double size;
+  final Widget? child;
+
+  @override
+  Widget build(BuildContext context) {
+    final p = context.palette;
+    return SizedBox(
+      width: size,
+      height: size,
+      child: CustomPaint(
+        painter: _RingPainter(ratio: ratio.isNaN ? 0 : ratio.clamp(0.0, 1.0), color: color, track: p.surfaceMuted),
+        child: Padding(
+          padding: const EdgeInsets.all(AppSize.ringStroke + AppGap.xxs),
+          child: Center(child: child),
+        ),
+      ),
+    );
+  }
+}
+
+class _RingPainter extends CustomPainter {
+  _RingPainter({required this.ratio, required this.color, required this.track});
+  final double ratio;
+  final Color color, track;
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    const w = AppSize.ringStroke;
+    final rect = Rect.fromLTWH(w / 2, w / 2, size.width - w, size.height - w);
+    final base = Paint()
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = w
+      ..color = track;
+    canvas.drawArc(rect, 0, 6.283185307179586, false, base);
+    if (ratio <= 0) return;
+    final arc = Paint()
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = w
+      ..strokeCap = StrokeCap.round
+      ..color = color;
+    canvas.drawArc(rect, -1.5707963267948966, 6.283185307179586 * ratio, false, arc);
+  }
+
+  @override
+  bool shouldRepaint(_RingPainter old) => old.ratio != ratio || old.color != color || old.track != track;
+}
+
+/// 작은 알약 태그. [onTap] 이 있으면 누를 수 있다(예: `금액 입력`).
+class PillTag extends StatelessWidget {
+  const PillTag(this.text, {super.key, this.onTap, this.filled = true, this.color});
+  final String text;
+  final VoidCallback? onTap;
+
+  /// true = 옅은 강조 면 + 강조 글자, false = 면 없이 글자만.
+  final bool filled;
+  final Color? color;
+
+  @override
+  Widget build(BuildContext context) {
+    final p = context.palette;
+    final fg = color ?? p.accent;
+    final tag = Container(
+      constraints: const BoxConstraints(minHeight: AppSize.pillTag),
+      padding: const EdgeInsets.symmetric(horizontal: AppGap.sm, vertical: AppGap.xxs),
+      alignment: Alignment.center,
+      decoration: BoxDecoration(
+        color: filled ? p.accentSoft : null,
+        borderRadius: BorderRadius.circular(AppRadius.pill),
+      ),
+      child: Text(
+        text,
+        style: AppText.micro.copyWith(color: fg, fontWeight: FontWeight.w600),
+        maxLines: 1,
+      ),
+    );
+    if (onTap == null) return tag;
+    return InkWell(borderRadius: BorderRadius.circular(AppRadius.pill), onTap: onTap, child: tag);
   }
 }

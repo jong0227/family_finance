@@ -22,6 +22,14 @@ String man(int amount) {
   return '${_sign(amount)}${v >= 99.95 ? v.round() : v.toStringAsFixed(1)}만';
 }
 
+/// 억 단위까지 만 원으로 빠짐없이: 1억 2,345만 · 1,250만. 빚·순자산처럼 큰 금액을 크게 보여 줄 때.
+String manFull(int amount) {
+  final v = (amount.abs() / 10000).round();
+  final eok = v ~/ 10000, rest = v % 10000;
+  if (eok == 0) return '${_sign(amount)}${_won.format(v)}만';
+  return rest == 0 ? '${_sign(amount)}$eok억' : '${_sign(amount)}$eok억 ${_won.format(rest)}만';
+}
+
 /// 한눈용 짧은 표기: 10만 이상은 정수 만(230만), 그보다 작거나 1억 이상은 [man] 과 같다.
 String manShort(int amount) {
   final a = amount.abs();

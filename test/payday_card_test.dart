@@ -39,6 +39,27 @@ AssetSummary _assets() => summarizeAssets(
 );
 
 void main() {
+  test('큰 숫자 두 줄: 모자라면 숫자·동사 모두 빨강 톤, 남으면 보통 글자색', () {
+    final short = paydayHero(forecastPayday(_doc()));
+    expect(short.amount, '220만~270만 원');
+    expect(short.verb, '모자라요');
+    expect(short.tone, PaydayTone.short);
+    final left = paydayHero(
+      forecastPayday(
+        _doc(
+          data: {
+            'lines': [
+              {'id': 'a', 'name': '월급', 'type': 'in', 'low': 800000, 'high': 800000},
+            ],
+          },
+        ),
+      ),
+    );
+    expect(left.amount, '약 80만 원');
+    expect(left.verb, '남아요');
+    expect(left.tone, PaydayTone.left);
+  });
+
   test('결과 문구: 모자람·남음·섞임·단일', () {
     PaydayTone tone(PaydayDoc d) => paydayHeadline(forecastPayday(d)).tone;
     final short = paydayHeadline(forecastPayday(_doc()));
@@ -87,19 +108,20 @@ void main() {
               body: ListView(
                 children: [
                   PaydayCard(doc: _doc(), today: DateTime(2026, 12, 13), onTap: () {}),
-                  AssetsCard(summary: _assets(), onTap: () {}),
+                  NetWorthRow(summary: _assets(), onTap: () {}),
                 ],
               ),
             ),
           ),
         );
         expect(tester.takeException(), isNull);
-        expect(find.text('21일 예상'), findsOneWidget);
-        expect(find.text('D-8 · 12/13 기준'), findsOneWidget);
-        expect(find.text('약 220만~270만 모자라요'), findsOneWidget);
-        expect(find.textContaining('세 번째 이유'), findsNothing);
-        expect(find.text('자산'), findsOneWidget);
-        expect(find.text('투자'), findsOneWidget);
+        expect(find.text('21일 결제일까지 8일'), findsOneWidget);
+        expect(find.text('12/13 기준'), findsOneWidget);
+        expect(find.text('220만~270만 원'), findsOneWidget);
+        expect(find.text('모자라요'), findsOneWidget);
+        expect(find.text('들어올 돈'), findsOneWidget);
+        expect(find.text('나갈 돈'), findsOneWidget);
+        expect(find.text('순자산'), findsOneWidget);
       });
     }
   }

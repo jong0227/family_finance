@@ -14,60 +14,42 @@ AssetSummary? latestAssetSummary(List<AssetSnapshot> list) {
   return summarizeAssets(list.last, previous: list.length >= 2 ? list[list.length - 2] : null);
 }
 
-/// 첫 화면 아래 자산 카드: 순자산 + 그룹별 금액.
-class AssetsCard extends StatelessWidget {
-  const AssetsCard({super.key, required this.summary, this.onTap});
+/// 첫 화면 순자산 한 줄: 순자산 · 직전 대비 변화. 누르면 자산 화면.
+class NetWorthRow extends StatelessWidget {
+  const NetWorthRow({super.key, required this.summary, this.onTap});
   final AssetSummary summary;
   final VoidCallback? onTap;
 
   @override
   Widget build(BuildContext context) {
     final p = context.palette;
-    final asOf = mdOf(summary.snapshot.asOf);
-    return SectionCard(
-      title: '자산',
-      trailing: asOf.isEmpty ? null : '$asOf 기준',
-      child: InkWell(
-        borderRadius: BorderRadius.circular(AppRadius.sm),
-        onTap: onTap ?? () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => const AssetsScreen())),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            Row(
-              crossAxisAlignment: CrossAxisAlignment.baseline,
-              textBaseline: TextBaseline.alphabetic,
-              children: [
-                Text('순자산', style: AppText.caption.copyWith(color: p.textMuted)),
-                const SizedBox(width: AppGap.sm),
-                Flexible(child: MoneyText(manShort(summary.net), style: AppText.numMd, tabular: false)),
-                if (summary.netDelta != null) ...[
-                  const SizedBox(width: AppGap.sm),
-                  Flexible(
-                    child: Text(
-                      '${manSigned(summary.netDelta!)} (${mdOf(summary.previousAsOf!)} 대비)',
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      style: AppText.caption.copyWith(color: p.textSub).tnum,
-                    ),
-                  ),
-                ],
-              ],
+    return Panel(
+      padding: const EdgeInsets.symmetric(horizontal: AppGap.lg, vertical: AppGap.md),
+      onTap: onTap ?? () => Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => const AssetsScreen())),
+      child: Row(
+        children: [
+          Text('순자산', style: AppText.body.copyWith(color: p.textSub)),
+          const SizedBox(width: AppGap.sm),
+          Flexible(
+            flex: 2,
+            child: FittedBox(
+              fit: BoxFit.scaleDown,
+              child: MoneyText(manFull(summary.net), style: AppText.numMd, tabular: false),
             ),
-            const SizedBox(height: AppGap.xs),
-            for (final g in summary.groups)
-              Padding(
-                padding: const EdgeInsets.symmetric(vertical: AppGap.xxs),
-                child: Row(
-                  children: [
-                    Expanded(
-                      child: Text(g.name, style: AppText.body, maxLines: 1, overflow: TextOverflow.ellipsis),
-                    ),
-                    MoneyText(manShort(g.amount)),
-                  ],
-                ),
-              ),
-          ],
-        ),
+          ),
+          const Spacer(),
+          Flexible(
+            flex: 2,
+            child: Text(
+              summary.netDelta == null ? '' : '${manSigned(summary.netDelta!)} (${mdOf(summary.previousAsOf!)} 대비)',
+              textAlign: TextAlign.right,
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              style: AppText.caption.copyWith(color: p.textSub).tnum,
+            ),
+          ),
+          Icon(Icons.chevron_right, size: AppSize.icon, color: p.textMuted),
+        ],
       ),
     );
   }

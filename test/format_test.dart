@@ -35,6 +35,9 @@ void _shortFormats() {
     expect(manSigned(200000), '+20만');
     expect(manSigned(0), '0');
     expect(manRange(2300000, 3000000), '230만~300만');
+    expect(manFull(123450000), '1억 2,345만');
+    expect(manFull(-12500000), '−1,250만');
+    expect(manFull(300000000), '3억');
     expect(manRange(500000, 500000), '50만');
   });
 }

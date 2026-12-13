@@ -73,13 +73,13 @@ class _TrendsList extends ConsumerWidget {
                     ),
                   ),
                 ),
-                // 색은 무채색 잉크만(6.2): 고른 달만 진하게, 지난 달은 옅게. 파랑(info)은 "안내" 뜻이라 막대에 쓰지 않는다.
+                // 색은 강조색 하나(6.2): 고른 달만 진하게, 지난 달은 옅게. 안내색(info)은 막대에 쓰지 않는다.
                 barGroups: [
                   for (var i = 0; i < last12.length; i++)
                     () {
                       final m = last12[i];
                       final now = m.month == current;
-                      final base = now ? p.ink : p.ink.withValues(alpha: AppAlpha.barFill);
+                      final base = now ? p.accent : p.accent.withValues(alpha: AppAlpha.barFill);
                       return BarChartGroupData(
                         x: i,
                         barRods: [
@@ -92,7 +92,7 @@ class _TrendsList extends ConsumerWidget {
                               BarChartRodStackItem(
                                 m.regular / 10000,
                                 (m.regular + m.oneOff) / 10000,
-                                p.ink.withValues(alpha: now ? AppAlpha.past : AppAlpha.faint),
+                                p.accent.withValues(alpha: now ? AppAlpha.past : AppAlpha.faint),
                               ),
                             ],
                           ),
@@ -178,9 +178,10 @@ class _TrendsList extends ConsumerWidget {
   }
 }
 
-/// 추이 탭: 추이 │ 진단 │ 아이별 (SCREENS 2.2·2.4, S7).
+/// 추이 │ 진단 │ 아이별 (SCREENS 2.2·2.4, S7). 지출 탭 안에 품을 때([embedded])는 제목 줄 없이 조각 고르개만 둔다.
 class TrendsScreen extends StatefulWidget {
-  const TrendsScreen({super.key});
+  const TrendsScreen({super.key, this.embedded = false});
+  final bool embedded;
 
   @override
   State<TrendsScreen> createState() => _TrendsScreenState();
@@ -190,25 +191,28 @@ class _TrendsScreenState extends State<TrendsScreen> {
   int _tab = 0;
 
   @override
-  Widget build(BuildContext context) => Column(
-    crossAxisAlignment: CrossAxisAlignment.stretch,
-    children: [
-      PageHeader(
-        '추이',
-        trailing: SegmentedButton<int>(
-          showSelectedIcon: false,
-          segments: const [
-            ButtonSegment(value: 0, label: Text('추이')),
-            ButtonSegment(value: 1, label: Text('진단')),
-            ButtonSegment(value: 2, label: Text('아이별')),
-          ],
-          selected: {_tab},
-          onSelectionChanged: (s) => setState(() => _tab = s.first),
+  Widget build(BuildContext context) {
+    final picker = SegmentedButton<int>(
+      showSelectedIcon: false,
+      segments: const [
+        ButtonSegment(value: 0, label: Text('추이')),
+        ButtonSegment(value: 1, label: Text('진단')),
+        ButtonSegment(value: 2, label: Text('아이별')),
+      ],
+      selected: {_tab},
+      onSelectionChanged: (s) => setState(() => _tab = s.first),
+    );
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        if (widget.embedded)
+          Padding(padding: const EdgeInsets.fromLTRB(AppGap.page, 0, AppGap.page, AppGap.xs), child: picker)
+        else
+          PageHeader('추이', trailing: picker),
+        Expanded(
+          child: IndexedStack(index: _tab, children: const [_TrendsList(), DiagnosisView(), KidsView()]),
         ),
-      ),
-      Expanded(
-        child: IndexedStack(index: _tab, children: const [_TrendsList(), DiagnosisView(), KidsView()]),
-      ),
-    ],
-  );
+      ],
+    );
+  }
 }

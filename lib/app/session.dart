@@ -10,6 +10,7 @@ import '../domain/assets.dart';
 import '../domain/cash_check.dart';
 import '../domain/diagnosis.dart';
 import '../domain/finance_models.dart';
+import '../domain/ledger.dart';
 import '../domain/payday_forecast.dart';
 import '../domain/plan_edit.dart';
 import '../domain/tx_note.dart';
@@ -251,3 +252,59 @@ final assetsProvider = StreamProvider<List<AssetSnapshot>>((ref) {
   if (id == null) return Stream.value(const []);
   return ref.watch(financeStoreProvider).watchAssets(id);
 });
+
+/// 통장·카드·대출·할부 장부 — 읽기 전용 스트림(지움 표시 제외). 카드는 숨김까지 포함한 원본.
+final ledgerAccountsProvider = StreamProvider<List<LedgerAccount>>((ref) {
+  final id = ref.watch(householdIdProvider);
+  if (id == null) return Stream.value(const []);
+  return ref.watch(financeStoreProvider).watchLedgerAccounts(id);
+});
+
+final ledgerAllCardsProvider = StreamProvider<List<LedgerCard>>((ref) {
+  final id = ref.watch(householdIdProvider);
+  if (id == null) return Stream.value(const []);
+  return ref.watch(financeStoreProvider).watchLedgerCards(id);
+});
+
+/// 장부 화면에 보이는 카드(숨김 제외).
+final ledgerCardsProvider = Provider<AsyncValue<List<LedgerCard>>>(
+  (ref) => ref
+      .watch(ledgerAllCardsProvider)
+      .whenData(
+        (l) => [
+          for (final c in l)
+            if (!c.hidden) c,
+        ],
+      ),
+);
+
+final ledgerLoansProvider = StreamProvider<List<LedgerLoan>>((ref) {
+  final id = ref.watch(householdIdProvider);
+  if (id == null) return Stream.value(const []);
+  return ref.watch(financeStoreProvider).watchLedgerLoans(id);
+});
+
+final installmentsProvider = StreamProvider<List<Installment>>((ref) {
+  final id = ref.watch(householdIdProvider);
+  if (id == null) return Stream.value(const []);
+  return ref.watch(financeStoreProvider).watchInstallments(id);
+});
+
+/// 할부 진행을 셀 기준 날짜(테스트에서 덮어쓴다).
+final ledgerTodayProvider = Provider<DateTime>((ref) => DateTime.now());
+
+/// 통장·카드 `inUse` 쓰기 — 화면은 이것만 부른다. 실패하면 예외를 던지고 화면이 스낵바로 알린다.
+class LedgerActions {
+  LedgerActions(this._ref);
+  final Ref _ref;
+
+  String _hid() => _ref.read(householdIdProvider) ?? (throw StateError('가구가 연결돼 있지 않아요'));
+
+  Future<void> setAccountInUse(String accountId, bool? inUse) =>
+      _ref.read(financeStoreProvider).setAccountInUse(_hid(), accountId, inUse);
+
+  Future<void> setCardInUse(String cardId, bool? inUse) =>
+      _ref.read(financeStoreProvider).setCardInUse(_hid(), cardId, inUse);
+}
+
+final ledgerActionsProvider = Provider<LedgerActions>(LedgerActions.new);

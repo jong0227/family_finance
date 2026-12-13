@@ -246,6 +246,17 @@ financeInvites/{code}                   [F] 가계 초대 코드(만료·한 번
 
 **`cards/{cardId}`** — `nickname`, `issuer`, `last4?`, `payDay:int`, `usage:{fromDay, fromPrevMonth:bool, toDay}`, `withdrawalAccountId`, `bsAliases`, `liveAliases`, `deleted`.
 
+**장부 문서 (통장·카드·대출·할부 — PC 스크립트가 쓰고 앱은 읽기 + `inUse` 한 필드만 씀)** — 위 두 줄의 필드 위에 스크립트가 아래를 더한다. 어느 필드든 null·누락일 수 있어 `domain/ledger.dart` 파서가 방어적으로 읽고, 화면은 "모름"으로 보여 준다. 금액은 정수 원.
+| 문서 | 필드 |
+|---|---|
+| `accounts/{id}` | `nickname`, `bank`, `product`, `last4:string`, `owner:string`(표시 이름), `kind`, `purpose`, `balance:int`(음수 가능), `balanceAsOf:'YYYY-MM-DD'`, `lastTx:'YYYY-MM-DD'`, `order:int`, `excluded:bool`(내 돈이 아님 — 합계 제외), `deleted:bool`, **`inUse: true|false|null`**(null = 아직 확인 안 함) |
+| `cards/{id}` | `nickname`, `issuer`, `owner`, `payDay:int?`, `withdrawalAccountId`, `usedSoFar:int?`, `usedAsOf`, `note`, `order`, `hidden:bool`(내부 묶음 — 장부 화면에 안 보임), `deleted`, **`inUse`** |
+| `loans/{id}` | `name`, `lender`, `original:int?`, `balance:int`(양수 = 남은 빚), `rate:double?`(%), `monthly:int?`, `payDay:int?`, `method`, `accountId`, `startDate`, `endMonth:'YYYY-MM'?`, `balanceAsOf`, `note`, `status:'active'|'closed'`, `closedDate`, `order`, `deleted` |
+| `installments/{id}` | `name`, `cardId`, `monthly:int`, `months:int`, `firstMonth:'YYYY-MM'`(첫 **청구** 달), `note`, `deleted` |
+- **앱이 쓰는 것은 통장·카드의 `inUse` 하나뿐**: `update({'inUse': true|false|null})`(`FinanceStore.setAccountInUse`·`setCardInUse`, 화면은 `ledgerActionsProvider`만 부름). 다른 필드는 건드리지 않는다.
+- 읽기: `ledgerAccountsProvider`·`ledgerAllCardsProvider`(숨김 포함 원본)·`ledgerCardsProvider`(숨김 제외, 장부 화면용)·`ledgerLoansProvider`·`installmentsProvider`. 현금 점검이 읽는 `cardsProvider`(`CardRef`)는 숨김 카드도 그대로 돌려준다 — 별개 스트림.
+- 계산(`domain/ledger.dart`, 순수·테스트): 할부 진행(카드 결제일이 지난 청구분까지 낸 것으로 센다 — 결제일 전이면 지난달까지: 첫 청구 달 = 1회, 0..months로 자름, 마지막 청구 달·남은 횟수·남은 금액), 대출 갚은 비율 = (원금 − 남은 빚) / 원금(원금 모름·남은 빚이 더 크면 null), 통장 정렬(써요 → 확인 전 → 안 써요, 그다음 `order`), 통장별로 빠지는 돈(그 통장에서 결제되는 카드 · 카드가 없는 계획 항목 중 그 통장의 이체 · 그 통장에서 갚는 진행 중 대출 · 그 카드들에 걸린 할부).
+
 **`cashCheck/{YYYY-MM}`** (S1 결제일 현금 점검 입력, 직접 입력한 값만) — `balances:{<accountId>:int}`(그 달 점검용 잔액, 실시간 잔액 아님), `excluded:{<accountId>:true}`(쓸 수 없는 돈 표시), `updatedAt`, `updatedBy`. 통장 단위 필드를 `set(merge)`로 쓰고(지우기는 `FieldValue.delete`), 부부가 실시간으로 같이 본다. 규칙은 가계 하위 문서 공통 규칙이 적용된다.
 
 **`payday/{YYYY-MM}`** (월급날 예상, 외부 스크립트가 씀) — `asOf`, `payDate`, `lines:[{id,name,type:cash|in|out,low,high,note?}]`, `reasons:[{name,amount,note?}]`, `confirmed:{<lineId>:int}`·`confirmedBy`·`confirmedAt`. 앱은 `confirmed.<id>`·`confirmedBy.<id>`·`confirmedAt.<id>` 필드만 `update()`로 쓴다(null이면 삭제 = 추정으로 되돌리기). 계산은 `domain/payday_forecast.dart`(순수).

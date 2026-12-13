@@ -3,6 +3,7 @@ import 'package:cloud_firestore/cloud_firestore.dart';
 import '../domain/cash_check.dart';
 import '../domain/assets.dart';
 import '../domain/finance_models.dart';
+import '../domain/ledger.dart';
 import '../domain/payday_forecast.dart';
 import '../domain/plan_edit.dart';
 
@@ -163,4 +164,55 @@ extension PaydayAssetsStore on FinanceStore {
         FieldPath(['confirmedBy', lineId]): amount == null || by == null ? FieldValue.delete() : by,
         FieldPath(['confirmedAt', lineId]): amount == null ? FieldValue.delete() : FieldValue.serverTimestamp(),
       });
+}
+
+/// 통장·카드·대출·할부 장부(PC 스크립트가 쓰고 앱은 읽기 + `inUse` 한 필드만 쓴다). 지움 표시(deleted)는 걸러 낸다.
+/// 카드는 숨김(hidden)까지 모두 돌려주고 화면 쪽에서 가린다 — 현금 점검의 [watchCards] 와 별개 스트림.
+extension LedgerStore on FinanceStore {
+  Stream<List<LedgerAccount>> watchLedgerAccounts(String hid) => _db
+      .collection('households/$hid/accounts')
+      .snapshots()
+      .map(
+        (s) => [
+          for (final d in s.docs)
+            if (d.data()['deleted'] != true) parseLedgerAccount(d.id, d.data()),
+        ],
+      );
+
+  Stream<List<LedgerCard>> watchLedgerCards(String hid) => _db
+      .collection('households/$hid/cards')
+      .snapshots()
+      .map(
+        (s) => [
+          for (final d in s.docs)
+            if (d.data()['deleted'] != true) parseLedgerCard(d.id, d.data()),
+        ],
+      );
+
+  Stream<List<LedgerLoan>> watchLedgerLoans(String hid) => _db
+      .collection('households/$hid/loans')
+      .snapshots()
+      .map(
+        (s) => [
+          for (final d in s.docs)
+            if (d.data()['deleted'] != true) parseLedgerLoan(d.id, d.data()),
+        ],
+      );
+
+  Stream<List<Installment>> watchInstallments(String hid) => _db
+      .collection('households/$hid/installments')
+      .snapshots()
+      .map(
+        (s) => [
+          for (final d in s.docs)
+            if (d.data()['deleted'] != true) parseInstallment(d.id, d.data()),
+        ],
+      );
+
+  /// 통장·카드의 `inUse` 한 필드만 `update()` 한다(true / false / null = 확인 전으로 되돌리기).
+  Future<void> setAccountInUse(String hid, String accountId, bool? inUse) =>
+      _db.doc('households/$hid/accounts/$accountId').update({'inUse': inUse});
+
+  Future<void> setCardInUse(String hid, String cardId, bool? inUse) =>
+      _db.doc('households/$hid/cards/$cardId').update({'inUse': inUse});
 }

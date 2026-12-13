@@ -12,7 +12,7 @@ import '../checkup/assets_screen.dart';
 import '../checkup/payday_card.dart';
 import '../trends/living_detail_screen.dart';
 
-/// 이번 달 — 계획 대비 생활비, 분류별 지출. "무엇에 많이 썼나"가 먼저.
+/// 이번 달 — 달 넘기기 · 결제일 · 생활비 링 · 많이 쓴 곳 · 순자산. "무엇에 많이 썼나"가 핵심.
 class HomeScreen extends ConsumerStatefulWidget {
   const HomeScreen({super.key});
 
@@ -21,8 +21,11 @@ class HomeScreen extends ConsumerStatefulWidget {
 }
 
 class _HomeScreenState extends ConsumerState<HomeScreen> {
-  /// "무엇에 썼나"에서 고른 분류(포커스). null 이면 전체.
+  /// "많이 쓴 곳"에서 고른 분류(포커스). null 이면 전체.
   String? _focus;
+  bool _showAll = false;
+
+  static const _topCount = 5;
 
   @override
   Widget build(BuildContext context) {
@@ -41,17 +44,9 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
           return const Center(child: Text('아직 가계 데이터가 없어요'));
         }
         final m = list.firstWhere((x) => x.month == current, orElse: () => list.last);
-        final livingPlan = plan?.livingPlan ?? const <String, int>{};
-        final livingPlanTotal = plan?.livingPlanTotal ?? 0;
         final cats = m.byCategoryRegular.entries.toList()..sort((a, b) => b.value.compareTo(a.value));
-        final over = livingPlanTotal > 0 && m.livingTotal > livingPlanTotal * 1.05;
-        final pace = m.partial
-            ? monthEndPace(
-                spent: m.livingTotal,
-                coveredDay: coveredDayOf(m.coveredUntil) ?? 0,
-                daysInMonth: daysInMonthOf(m.month),
-              )
-            : null;
+        final shownCats = _showAll ? cats : cats.take(_topCount).toList();
+        final top = cats.isEmpty ? 1 : cats.first.value;
         final today = DateTime.now();
 
         return ListView(
@@ -64,65 +59,176 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
               note: m.partial ? '${m.coveredUntil?.substring(8) ?? ''}일까지' : null,
             ),
             if (payday != null && showPaydayCard(payday, today)) PaydayCard(doc: payday, today: today),
-            Padding(
-              padding: const EdgeInsets.symmetric(horizontal: AppGap.page, vertical: AppGap.xs),
-              child: Row(
-                children: [
-                  KpiTile(label: '지출 (일회성 제외)', value: man(m.regular), sub: won(m.regular)),
-                  const SizedBox(width: AppGap.sm),
-                  KpiTile(
-                    label: '생활비 / 계획',
-                    value: man(m.livingTotal),
-                    sub: livingPlanTotal <= 0
-                        ? null
-                        : over
-                        ? '${man(m.livingTotal - livingPlanTotal)} 초과'
-                        : '계획 ${man(livingPlanTotal)}',
-                    valueColor: over ? p.over : null,
-                  ),
-                  const SizedBox(width: AppGap.sm),
-                  KpiTile(label: '일회성 (100만+)', value: man(m.oneOff), sub: m.oneOff > 0 ? '따로 봐요' : '없음'),
-                ],
-              ),
-            ),
+            LivingCard(month: m, livingPlan: plan?.livingPlan ?? const {}, planTotal: plan?.livingPlanTotal ?? 0),
             SectionCard(
-              title: '생활비 — 계획 대비',
-              trailing: pace != null ? '이 속도면 월말 약 ${manShort(pace)}' : (m.partial ? '이번 달은 진행 중' : null),
-              child: Column(
-                children: [
-                  for (final g in livingGroups)
-                    InkWell(
-                      onTap: () =>
-                          Navigator.of(context).push(MaterialPageRoute(builder: (_) => LivingDetailScreen(group: g))),
-                      child: BudgetRow(name: livingLabels[g] ?? g, actual: m.living[g] ?? 0, plan: livingPlan[g] ?? 0),
-                    ),
-                ],
-              ),
-            ),
-            SectionCard(
-              title: '무엇에 썼나',
-              trailing: _focus == null ? '일회성 제외 · 눌러서 그 분류만' : '다시 누르면 전체',
+              title: '많이 쓴 곳',
+              trailing: '지출 ${manShort(m.regular)}',
               list: true,
               child: Column(
                 children: [
-                  for (final (i, e) in cats.indexed)
+                  for (final (i, e) in shownCats.indexed)
                     AmountRow(
                       title: e.key,
                       sub: m.regular > 0 ? '${(e.value * 100 / m.regular).toStringAsFixed(0)}%' : null,
                       amount: man(e.value),
+                      barRatio: top > 0 ? e.value / top : 0,
                       selected: _focus == e.key,
                       dimmed: _focus != null && _focus != e.key,
-                      divider: i < cats.length - 1,
+                      divider: i < shownCats.length - 1,
                       onTap: () => setState(() => _focus = _focus == e.key ? null : e.key),
                     ),
+                  if (cats.length > _topCount)
+                    Align(
+                      alignment: Alignment.centerRight,
+                      child: TextButton(
+                        onPressed: () => setState(() => _showAll = !_showAll),
+                        child: Text(_showAll ? '접기' : '더 보기 · ${cats.length - _topCount}개'),
+                      ),
+                    ),
+                  Padding(
+                    padding: const EdgeInsets.fromLTRB(AppGap.xs, AppGap.xs, AppGap.xs, AppGap.sm),
+                    child: Text(
+                      [
+                        _focus == null ? '눌러서 그 분류만 봐요' : '다시 누르면 전체',
+                        if (m.oneOff > 0) '일회성 ${manShort(m.oneOff)}은 따로 봐요',
+                      ].join(' · '),
+                      style: AppText.caption.copyWith(color: p.textMuted),
+                    ),
+                  ),
                 ],
               ),
             ),
             if (_focus != null) _CategoryFocus(month: m.month, category: _focus!),
-            if (assets != null) AssetsCard(summary: assets),
+            if (assets != null) NetWorthRow(summary: assets),
           ],
         );
       },
+    );
+  }
+}
+
+/// 생활비 카드: 쓴 돈 / 계획, 월말 예상, 구성 5개를 링으로. 링을 누르면 그 구성의 세부.
+class LivingCard extends StatelessWidget {
+  const LivingCard({super.key, required this.month, required this.livingPlan, required this.planTotal});
+  final MonthAgg month;
+  final Map<String, int> livingPlan;
+  final int planTotal;
+
+  @override
+  Widget build(BuildContext context) {
+    final p = context.palette;
+    final m = month;
+    final over = planTotal > 0 && m.livingTotal > planTotal * 1.05;
+    final pace = m.partial
+        ? monthEndPace(
+            spent: m.livingTotal,
+            coveredDay: coveredDayOf(m.coveredUntil) ?? 0,
+            daysInMonth: daysInMonthOf(m.month),
+          )
+        : null;
+    return SectionCard(
+      title: '생활비',
+      trailing: pace != null ? '이 속도면 월말 ${manShort(pace)}' : (m.partial ? '이번 달은 진행 중' : null),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Row(
+            crossAxisAlignment: CrossAxisAlignment.baseline,
+            textBaseline: TextBaseline.alphabetic,
+            children: [
+              Flexible(
+                child: FittedBox(
+                  fit: BoxFit.scaleDown,
+                  alignment: Alignment.centerLeft,
+                  child: Text.rich(
+                    TextSpan(
+                      children: [
+                        TextSpan(
+                          text: manShort(m.livingTotal),
+                          style: AppText.hero.copyWith(color: over ? p.over : p.ink),
+                        ),
+                        if (planTotal > 0)
+                          TextSpan(
+                            text: ' / ${manShort(planTotal)}',
+                            style: AppText.titleLg.copyWith(color: p.textMuted, letterSpacing: -0.3),
+                          ),
+                      ],
+                    ),
+                    maxLines: 1,
+                  ),
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(height: AppGap.md),
+          Row(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              for (final g in livingGroups)
+                Expanded(
+                  child: _RingCell(
+                    name: g,
+                    actual: m.living[g] ?? 0,
+                    plan: livingPlan[g] ?? 0,
+                    onTap: () => Navigator.of(
+                      context,
+                    ).push(MaterialPageRoute<void>(builder: (_) => LivingDetailScreen(group: g))),
+                  ),
+                ),
+            ],
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _RingCell extends StatelessWidget {
+  const _RingCell({required this.name, required this.actual, required this.plan, required this.onTap});
+  final String name;
+  final int actual, plan;
+  final VoidCallback onTap;
+
+  /// 링 안·아래 짧은 금액: 1만 이상은 정수 만, 그 아래는 천 단위(`manShort` 의 소수 1자리는 좁은 칸에 길다).
+  static String _amt(int v) {
+    if (v >= 10000) return '${(v / 10000).round()}만';
+    final k = (v / 1000).round();
+    return k == 0 ? '0' : (k >= 10 ? '1만' : '$k천');
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final p = context.palette;
+    final hasPlan = plan > 0;
+    final over = hasPlan && actual > plan;
+    final Color ring = !hasPlan ? p.lineStrong : (over ? p.overMark : p.accent);
+    final ratio = !hasPlan ? 1.0 : (actual / plan);
+    final status = !hasPlan ? '계획 없음' : (over ? '${_amt(actual - plan)} 초과' : '${_amt(plan - actual)} 남음');
+    Widget fit(String t, TextStyle s) => FittedBox(
+      fit: BoxFit.scaleDown,
+      child: Text(t, style: s, maxLines: 1),
+    );
+    return InkWell(
+      borderRadius: BorderRadius.circular(AppRadius.md),
+      onTap: onTap,
+      child: Padding(
+        padding: const EdgeInsets.symmetric(horizontal: AppGap.xxs, vertical: AppGap.xxs),
+        child: LayoutBuilder(
+          builder: (context, c) => Column(
+            children: [
+              RingGauge(
+                ratio: ratio,
+                color: ring,
+                size: c.maxWidth < AppSize.ring ? c.maxWidth : AppSize.ring,
+                child: fit(_amt(actual), AppText.micro.copyWith(color: p.ink, fontWeight: FontWeight.w600).tnum),
+              ),
+              const SizedBox(height: AppGap.xs),
+              fit(name, AppText.caption.copyWith(color: p.ink)),
+              fit(status, AppText.micro.copyWith(color: over ? p.over : p.textSub).tnum),
+            ],
+          ),
+        ),
+      ),
     );
   }
 }
@@ -146,7 +252,7 @@ class _CategoryFocus extends ConsumerWidget {
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         SectionCard(
-          title: '많이 쓴 곳 · $category',
+          title: '가게별 · $category',
           trailing: '${merchants.length}곳',
           list: true,
           child: Column(

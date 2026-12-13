@@ -9,16 +9,18 @@ abstract final class AppText {
   static const String? fontFamily = null;
   static const fontFamilyFallback = <String>['Noto Sans KR'];
 
-  static const micro = TextStyle(fontSize: 10, fontWeight: FontWeight.w500, height: 1.2);
-  static const caption = TextStyle(fontSize: 11, fontWeight: FontWeight.w500, height: 1.3);
-  static const label = TextStyle(fontSize: 12, fontWeight: FontWeight.w600, height: 1.3);
-  static const body = TextStyle(fontSize: 13, fontWeight: FontWeight.w400, height: 1.45);
-  static const bodyStrong = TextStyle(fontSize: 13, fontWeight: FontWeight.w600, height: 1.45);
-  static const title = TextStyle(fontSize: 14, fontWeight: FontWeight.w700, height: 1.35);
-  static const titleLg = TextStyle(fontSize: 16, fontWeight: FontWeight.w700, height: 1.3);
-  static const numMd = TextStyle(fontSize: 18, fontWeight: FontWeight.w600, height: 1.15);
-  static const kpi = TextStyle(fontSize: 22, fontWeight: FontWeight.w700, height: 1.1);
-  static const hero = TextStyle(fontSize: 26, fontWeight: FontWeight.w700, height: 1.1);
+  static const micro = TextStyle(fontSize: 11, fontWeight: FontWeight.w500, height: 1.2);
+  static const caption = TextStyle(fontSize: 12, fontWeight: FontWeight.w500, height: 1.3);
+  static const label = TextStyle(fontSize: 13, fontWeight: FontWeight.w600, height: 1.3);
+  static const body = TextStyle(fontSize: 14, fontWeight: FontWeight.w400, height: 1.45);
+  static const bodyStrong = TextStyle(fontSize: 14, fontWeight: FontWeight.w600, height: 1.45);
+  static const title = TextStyle(fontSize: 15, fontWeight: FontWeight.w700, height: 1.35);
+  static const titleLg = TextStyle(fontSize: 17, fontWeight: FontWeight.w700, height: 1.3);
+  static const numMd = TextStyle(fontSize: 19, fontWeight: FontWeight.w600, height: 1.15);
+  static const kpi = TextStyle(fontSize: 22, fontWeight: FontWeight.w700, height: 1.1, letterSpacing: -0.4);
+
+  /// 한 화면에 하나뿐인 큰 숫자(토스식 한 문장). 글자 사이를 살짝 좁힌다.
+  static const hero = TextStyle(fontSize: 26, fontWeight: FontWeight.w700, height: 1.15, letterSpacing: -0.6);
 
   /// 가족 코드처럼 한 글자씩 읽어야 하는 값.
   static const code = TextStyle(fontSize: 18, fontWeight: FontWeight.w700, height: 1.15, letterSpacing: 3);
@@ -43,19 +45,34 @@ abstract final class AppGap {
 /// 모서리 (5.3).
 abstract final class AppRadius {
   static const xs = 4.0, sm = 8.0, md = 10.0, lg = 14.0, xl = 20.0, pill = 999.0;
+
+  /// 카드(Panel) 모서리.
+  static const card = 20.0;
 }
 
 /// 고정 높이·크기 (5.2).
 abstract final class AppSize {
   static const appBar = 44.0, tabBar = 56.0;
+
+  /// 작은 인라인 버튼(써요 / 안 써요)·알약 태그 높이.
+  static const buttonSm = 32.0, pillTag = 22.0;
   static const rowDense = 36.0, row = 40.0, rowTwoLine = 52.0;
   static const sectionHead = 28.0, tableHead = 28.0, chip = 28.0;
   static const button = 44.0, touchMin = 44.0;
   static const dot = 6.0, progress = 6.0, progressLg = 8.0, planTick = 2.0;
+
+  /// 얇은 비교 막대(많이 쓴 곳 · 대출 진행)와 가로 막대 한 줄.
+  static const barThin = 4.0, barRow = 10.0;
+
+  /// 링 게이지(생활비 5칸) 지름·두께.
+  static const ring = 52.0, ringStroke = 6.0;
   static const icon = 16.0, iconMd = 18.0, navIcon = 22.0;
 
   /// 표·행 안 오른쪽 숫자 칸 폭(`12.3만 초과`가 한 줄에 들어가게).
   static const numCol = 72.0;
+
+  /// 행 오른쪽 금액 묶음의 최대 폭. 넘으면 글자를 줄인다.
+  static const trailingMax = 168.0;
 }
 
 /// 투명도.
@@ -71,6 +88,9 @@ abstract final class AppAlpha {
 
   /// 일회성 등 보조 조각.
   static const faint = 0.12;
+
+  /// 한 막대를 여러 칸으로 나눌 때 칸마다 쓰는 농도(진한 → 옅은). 줄무늬 없이 칸 사이 틈으로 구분한다.
+  static const steps = <double>[1.0, 0.7, 0.5, 0.35];
 }
 
 /// 차트 공통 값 (6장, fl_chart).
@@ -110,12 +130,17 @@ class Palette extends ThemeExtension<Palette> {
     required this.info,
     required this.infoMark,
     required this.infoBg,
+    required this.accent,
+    required this.accentSoft,
   });
 
   final Color canvas, surface, surfaceMuted, ink, textSub, textMuted, line, lineStrong, onInk;
 
   /// `over`/`under`/`info` 는 글자색(text). 막대·점은 `*Mark`.
   final Color over, overMark, overBg, under, underMark, underBg, info, infoMark, infoBg;
+
+  /// 하나뿐인 강조색(진행·막대·선택·주 버튼). 빨강(over)은 모자람·초과에만.
+  final Color accent, accentSoft;
 
   /// 판단 없음(계획대로, ±5% 안).
   Color get neutral => textSub;
@@ -139,6 +164,8 @@ class Palette extends ThemeExtension<Palette> {
     info: Color(0xFF1A609E),
     infoMark: Color(0xFF3275B4),
     infoBg: Color(0xFFE8F3FF),
+    accent: Color(0xFF3559E0),
+    accentSoft: Color(0xFFE9EEFD),
   );
 
   static const dark = Palette(
@@ -160,6 +187,8 @@ class Palette extends ThemeExtension<Palette> {
     info: Color(0xFF73B0EE),
     infoMark: Color(0xFF73B0EE),
     infoBg: Color(0xFF192F46),
+    accent: Color(0xFF7D97F0),
+    accentSoft: Color(0xFF1E2846),
   );
 
   @override
@@ -188,6 +217,8 @@ class Palette extends ThemeExtension<Palette> {
       info: l(info, other.info),
       infoMark: l(infoMark, other.infoMark),
       infoBg: l(infoBg, other.infoBg),
+      accent: l(accent, other.accent),
+      accentSoft: l(accentSoft, other.accentSoft),
     );
   }
 }
