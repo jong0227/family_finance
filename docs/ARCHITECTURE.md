@@ -993,3 +993,20 @@ Ninedogs `save(list)`는 **목록 전체를 맞춘다**: 서버 목록을 읽어
 4. 상태는 `app/providers/`. 5. 화면은 `features/<기능>/`. 6. 권한이면 `Permissions`.
 7. 새 하위 컬렉션이면 `firestore.rules`(가계 목록) + 규칙 테스트 + 인덱스 — Ninedogs 시나리오도 다시 통과하는지.
 8. `docs/ROADMAP.md` 체크, 필요하면 이 문서 갱신.
+
+---
+
+## 23. 물어보기 — Claude API 직접 호출 (2026-12)
+
+앱이 폰에서 Anthropic Messages API 를 직접 부른다(서버 없음, PC 불필요). 공식 Dart SDK 가 없어 `http` 로 원시 호출한다.
+
+**계층**: `domain/ask_context.dart`(자료 묶음·지시문, 순수) · `domain/ask_tools.dart`(도구 정의·입력 검사·거래 걸러내기) · `domain/ask_model.dart`(모델·가격·비용) · `data/claude_client.dart`(HTTP·대화 반복) · `data/api_key_store.dart`(`ApiKeyStore` 인터페이스 + `flutter_secure_storage` 구현) · `app/ask.dart`(프로바이더·대화 컨트롤러) · `features/ask/`(화면).
+
+**호출 계약**: `POST https://api.anthropic.com/v1/messages`, 머리글 `x-api-key`·`anthropic-version: 2026-10-21`·`anthropic-beta: server-side-fallback-2026-07-01`, 본문은 UTF-8 로 해석. 본문: `model`(`claude-sonnet-5-5` 기본 · `claude-opus-5-5`), `max_tokens 16000`, `system`(지시문 + 자료 JSON, `cache_control`), 최상위 `cache_control`, `output_config {effort: low}`, `fallbacks: "default"`, `tools`, `messages`. 스트리밍 없음. `temperature`·`top_p`·`top_k`·`thinking`·`tool_choice`·assistant 미리 채우기는 보내지 않는다(400).
+- **도구 반복**: `stop_reason == tool_use` 이면 받은 `content` 배열을 한 블록도 고치지 않고 assistant 메시지로 기록하고, 모든 `tool_use` 마다 `tool_result` 를 담은 user 메시지 하나를 보낸다(실패·잘못된 입력은 `is_error`). 도구를 돌리는 횟수는 6번까지. 기록은 덧붙이기만 하고 system·tools 는 대화 내내 같다(자료와 오늘 날짜는 대화 시작 때 고정). 질문 하나가 실패하면 그 질문의 흔적은 기록에 남지 않는다.
+- **오류**: HTTP 상태와 `error.type` 으로만 가른다(글은 보지 않음). 500·504·529 는 2초쯤 뒤 한 번 다시. 90초 제한.
+- **비용**: 응답 `usage` 4종을 질문 단위로 더해 모델별 가격(100만 토큰당: Sonnet 입력 2.00·출력 10.00·캐시쓰기 2.50·캐시읽기 0.10, Opus 4.00·20.00·5.00·0.20)으로 추정. 이번 달 합계는 `SharedPreferences`(`ask_cost_v1_YYYY-MM`)에 폰별로 쌓는다. `fallbacks` 로 다른 모델이 답해도 고른 모델 가격으로 계산하는 추정치다.
+
+**키 보관**: `flutter_secure_storage`(Android Keystore)에만. Firestore·SharedPreferences·로그·오류 문구·예외에 넣지 않고 화면에는 끝 4자리만 보인다. 키 칸은 가려지고 자동완성·추천을 끈다. 앱 백업으로 새지 않게 `AndroidManifest` 에 `allowBackup="false"`, `fullBackupContent="false"`.
+
+**무엇이 Anthropic 으로 가나**(질문할 때, 대화 시작 시 한 번 찍은 자료 + 도구 결과): 결제일 예상(줄·이유·결과 문장·모자란 범위·결제일), 최근 13개월 집계(정기·일회성·생활비 5묶음·분류별), 계획 항목(구분·분류·이름·월 금액·생활비 묶음·결제 방식·결제일 문구), 최신 자산(그룹·항목 이름·금액·순자산), 쓰는 통장(별명·주인·용도·잔액·마지막 거래), 카드(별명·출금 통장 이름·결제일·이번 사용액·메모), 진행 중 대출, 끝나지 않은 할부(낸·남은 횟수). 도구 `search_transactions` 는 Claude 가 부를 때만 최대 13달 거래를 읽어 건수·합계와 큰 순 40건(날짜·가맹점·금액·분류·결제수단·메모)을 돌려준다. **보내지 않는 것**: 계좌·카드 끝자리, 문서 id, 가족 코드, 이메일, uid, 지움·숨김·안 쓰는 항목. 없는 자료는 그 섹션만 빠진다.

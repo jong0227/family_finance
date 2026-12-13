@@ -9,6 +9,7 @@ import '../../domain/finance_models.dart';
 import '../../domain/pace.dart';
 import '../../domain/payday_forecast.dart';
 import '../checkup/assets_screen.dart';
+import '../ask/ask_entry.dart';
 import '../checkup/payday_card.dart';
 import '../trends/living_detail_screen.dart';
 
@@ -59,6 +60,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
               note: m.partial ? '${m.coveredUntil?.substring(8) ?? ''}일까지' : null,
             ),
             if (payday != null && showPaydayCard(payday, today)) PaydayCard(doc: payday, today: today),
+            const AskEntryCard(),
             LivingCard(month: m, livingPlan: plan?.livingPlan ?? const {}, planTotal: plan?.livingPlanTotal ?? 0),
             SectionCard(
               title: '많이 쓴 곳',

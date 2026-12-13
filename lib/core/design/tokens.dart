@@ -241,3 +241,18 @@ class PersonColors {
     return dark ? aDark : aLight;
   }
 }
+
+/// 물어보기(채팅) 화면 값.
+abstract final class AppAsk {
+  /// 말풍선 최대 폭(화면 폭 대비).
+  static const bubbleMaxFraction = 0.88;
+
+  /// 입력칸 최대 줄 수.
+  static const inputMaxLines = 4;
+
+  /// 누르는 칸 최소 크기(48dp).
+  static const touch = 48.0;
+
+  /// 답 밑 비용 줄 위 간격·진행 표시 굵기.
+  static const spinnerStroke = 2.0;
+}

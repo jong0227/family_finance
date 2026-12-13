@@ -7,6 +7,7 @@ import '../../app/update.dart';
 import '../../core/design/components.dart';
 import '../../core/design/tokens.dart';
 import '../../core/design/widgets.dart';
+import '../ask/ask_screen.dart';
 import '../checkup/assets_screen.dart';
 import '../checkup/cash_check_screen.dart';
 import '../checkup/month_report_screen.dart';
@@ -29,6 +30,7 @@ class MoreScreen extends ConsumerWidget {
           title: '점검',
           child: Column(
             children: [
+              _NavTile('물어보기', 'Claude에게 우리 집 돈을 물어봐요', const AskScreen()),
               _NavTile('결제일 예상', '들어올 돈 · 나갈 돈 · 지금 잔액으로 본 부족·여유', const PaydayScreen()),
               _NavTile('통장별 현금 점검(계획 기준)', '통장별 빠질 돈 vs 직접 입력한 잔액', const CashCheckScreen()),
               _NavTile('자산', '그룹별 자산·부채와 이전 기록 대비 변화', const AssetsScreen()),
