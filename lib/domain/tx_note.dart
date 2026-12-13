@@ -24,7 +24,7 @@ List<String> parseTagInput(String input) => normalizeTags(input.split(RegExp(r'[
 
 /// 거래 문서에 `update()` 로 쓸 필드. `noteAt` 은 data 계층이 서버 시각으로 더한다.
 Map<String, Object?> notePayload({required String note, required Iterable<String> tags, required String? by}) => {
-      'note': note.trim().length > kNoteMaxLen ? note.trim().substring(0, kNoteMaxLen) : note.trim(),
-      'userTags': normalizeTags(tags),
-      'noteBy': ?by,
-    };
+  'note': note.trim().length > kNoteMaxLen ? note.trim().substring(0, kNoteMaxLen) : note.trim(),
+  'userTags': normalizeTags(tags),
+  'noteBy': ?by,
+};

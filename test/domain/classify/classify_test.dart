@@ -12,17 +12,27 @@ ClassifyInput tx({
   String? payment,
   String? memo,
   List<String> tags = const [],
-}) =>
-    ClassifyInput(
-      date: date, type: type, amount: amount, major: major, minor: minor,
-      merchant: merchant, payment: payment, memo: memo, tags: tags,
-    );
+}) => ClassifyInput(
+  date: date,
+  type: type,
+  amount: amount,
+  major: major,
+  minor: minor,
+  merchant: merchant,
+  payment: payment,
+  memo: memo,
+  tags: tags,
+);
 
 RuleSet set(List<Map<String, Object?>> rules, {String consumption = 'spend'}) =>
     RuleCodec.decode({'v': 1, 'consumptionKind': consumption, 'rules': rules});
 
-Map<String, Object?> r(String id, Map<String, Object?> when, Map<String, Object?> then, {bool override = false}) =>
-    {'id': id, 'when': when, 'then': then, if (override) 'override': true};
+Map<String, Object?> r(String id, Map<String, Object?> when, Map<String, Object?> then, {bool override = false}) => {
+  'id': id,
+  'when': when,
+  'then': then,
+  if (override) 'override': true,
+};
 
 Classification run(ClassifyInput t, List<Map<String, Object?>> rules) => classifyTx(t, set(rules));
 
@@ -30,7 +40,14 @@ void main() {
   group('조건 종류', () {
     test('type · major · minor (문자열 또는 목록)', () {
       final rules = [
-        r('a', {'type': 'income', 'major': ['급여A', '급여B']}, {'kind': 'salary'}),
+        r(
+          'a',
+          {
+            'type': 'income',
+            'major': ['급여A', '급여B'],
+          },
+          {'kind': 'salary'},
+        ),
         r('b', {'minor': 'OTT'}, {'kind': 'sub'}),
       ];
       expect(run(tx(type: 'income', major: '급여B'), rules).kind, 'salary');
@@ -41,7 +58,13 @@ void main() {
     test('merchantEquals / Contains / StartsWith / Regex', () {
       final rules = [
         r('eq', {'merchantEquals': '가나다카드'}, {'kind': 'card'}),
-        r('has', {'merchantContains': ['OTT-A', 'OTT-B']}, {'kind': 'sub'}),
+        r(
+          'has',
+          {
+            'merchantContains': ['OTT-A', 'OTT-B'],
+          },
+          {'kind': 'sub'},
+        ),
         r('st', {'merchantStartsWith': '국세'}, {'kind': 'tax'}),
         r('re', {'merchantRegex': r'^적금\d{2}-\d{3}$'}, {'kind': 'saving'}),
       ];
@@ -59,14 +82,30 @@ void main() {
         r('e', {'merchantEquals': ''}, {'kind': 'empty'}),
       ];
       expect(run(tx(), rules).kind, 'empty');
-      expect(run(tx(merchant: 'x'), [r('c', {'merchantContains': 'ABC'}, {'kind': 'k'})]).kind, isNull);
-      expect(run(tx(merchant: 'abc'), [r('c', {'merchantContains': 'ABC'}, {'kind': 'k'})]).kind, isNull);
+      expect(
+        run(tx(merchant: 'x'), [
+          r('c', {'merchantContains': 'ABC'}, {'kind': 'k'}),
+        ]).kind,
+        isNull,
+      );
+      expect(
+        run(tx(merchant: 'abc'), [
+          r('c', {'merchantContains': 'ABC'}, {'kind': 'k'}),
+        ]).kind,
+        isNull,
+      );
     });
 
     test('payment · memo · accountId · cardId', () {
       final rules = [
         r('p1', {'paymentStartsWith': '['}, {'kind': 'bank'}),
-        r('p2', {'paymentIn': ['생활비 통장']}, {'kind': 'living-acct'}),
+        r(
+          'p2',
+          {
+            'paymentIn': ['생활비 통장'],
+          },
+          {'kind': 'living-acct'},
+        ),
         r('p3', {'paymentContains': '가나다'}, {'kind': 'gnd'}),
         r('m', {'memoContains': '선물'}, {'kind': 'gift'}),
         r('a', {'accountId': 'acct_1'}, {'kind': 'acc'}),
@@ -76,12 +115,26 @@ void main() {
       expect(run(tx(payment: '생활비 통장'), rules).kind, 'living-acct');
       expect(run(tx(payment: '가나다카드'), rules).kind, 'gnd');
       expect(run(tx(memo: '친구 선물'), rules).kind, 'gift');
-      expect(classifyTx(const ClassifyInput(date: '2026-01-01', type: 'expense', amount: -1, accountId: 'acct_1'), set(rules)).kind, 'acc');
-      expect(classifyTx(const ClassifyInput(date: '2026-01-01', type: 'expense', amount: -1, cardId: 'card_1'), set(rules)).kind, 'crd');
+      expect(
+        classifyTx(
+          const ClassifyInput(date: '2026-01-01', type: 'expense', amount: -1, accountId: 'acct_1'),
+          set(rules),
+        ).kind,
+        'acc',
+      );
+      expect(
+        classifyTx(
+          const ClassifyInput(date: '2026-01-01', type: 'expense', amount: -1, cardId: 'card_1'),
+          set(rules),
+        ).kind,
+        'crd',
+      );
     });
 
     test('금액: 부호 있는 Eq/Min/Max, 절댓값 Eq/Min/Max, 경계 포함', () {
-      List<Map<String, Object?>> one(Map<String, Object?> w) => [r('x', w, {'kind': 'hit'})];
+      List<Map<String, Object?>> one(Map<String, Object?> w) => [
+        r('x', w, {'kind': 'hit'}),
+      ];
       expect(run(tx(amount: -500), one({'amountEq': -500})).kind, 'hit');
       expect(run(tx(amount: 500), one({'amountEq': -500})).kind, isNull);
       expect(run(tx(amount: 1), one({'amountMin': 1})).kind, 'hit');
@@ -97,12 +150,16 @@ void main() {
 
     test('날짜 범위(경계 포함) · 일(day)', () {
       final w = {'dateFrom': '2026-03-01', 'dateTo': '2026-03-31'};
-      List<Map<String, Object?>> one(Map<String, Object?> w) => [r('x', w, {'kind': 'hit'})];
+      List<Map<String, Object?>> one(Map<String, Object?> w) => [
+        r('x', w, {'kind': 'hit'}),
+      ];
       expect(run(tx(date: '2026-03-01'), one(w)).kind, 'hit');
       expect(run(tx(date: '2026-03-31'), one(w)).kind, 'hit');
       expect(run(tx(date: '2026-04-01'), one(w)).kind, isNull);
       expect(run(tx(date: '2026-02-28'), one(w)).kind, isNull);
-      final d = one({'dayOfMonth': {'from': 20, 'to': 22}});
+      final d = one({
+        'dayOfMonth': {'from': 20, 'to': 22},
+      });
       expect(run(tx(date: '2026-05-21'), d).kind, 'hit');
       expect(run(tx(date: '2026-05-23'), d).kind, isNull);
     });
@@ -110,8 +167,25 @@ void main() {
     test('tag · anyOf · not', () {
       final rules = [
         r('t', {'tag': 'fresh'}, {'kind': 'tagged'}),
-        r('o', {'anyOf': [{'major': 'A'}, {'minor': 'B'}]}, {'kind': 'either'}),
-        r('n', {'not': {'type': ['income', 'transfer']}}, {'kind': 'expense-path'}),
+        r(
+          'o',
+          {
+            'anyOf': [
+              {'major': 'A'},
+              {'minor': 'B'},
+            ],
+          },
+          {'kind': 'either'},
+        ),
+        r(
+          'n',
+          {
+            'not': {
+              'type': ['income', 'transfer'],
+            },
+          },
+          {'kind': 'expense-path'},
+        ),
       ];
       expect(run(tx(tags: ['fresh']), rules).kind, 'tagged');
       expect(run(tx(minor: 'B'), rules).kind, 'either');
@@ -120,7 +194,9 @@ void main() {
     });
 
     test('조건 여러 개는 AND', () {
-      final rules = [r('x', {'type': 'expense', 'merchantContains': 'OTT-A', 'amountMax': -1}, {'kind': 'k'})];
+      final rules = [
+        r('x', {'type': 'expense', 'merchantContains': 'OTT-A', 'amountMax': -1}, {'kind': 'k'}),
+      ];
       expect(run(tx(merchant: 'OTT-A'), rules).kind, 'k');
       expect(run(tx(merchant: 'OTT-A', amount: 5), rules).kind, isNull);
       expect(run(tx(merchant: 'OTT-A', type: 'income'), rules).kind, isNull);
@@ -182,7 +258,17 @@ void main() {
         r('k', {}, {'kind': 'spend'}),
         r('c', {'kind': 'spend', 'merchantContains': '식당'}, {'categoryId': 'eat'}),
         r('c2', {'kind': 'spend'}, {'categoryId': 'etc'}),
-        r('big', {'kind': 'spend', 'amountAbsMin': 1000000, 'not': {'categoryId': ['rent']}}, {'oneOff': true}),
+        r(
+          'big',
+          {
+            'kind': 'spend',
+            'amountAbsMin': 1000000,
+            'not': {
+              'categoryId': ['rent'],
+            },
+          },
+          {'oneOff': true},
+        ),
         r('liv', {'kind': 'spend', 'oneOff': false, 'categoryId': 'eat'}, {'living': 'dining'}),
       ];
       final small = run(tx(merchant: '식당', amount: -20000), rules);
@@ -195,7 +281,12 @@ void main() {
       final rs = RuleCodec.decode({
         'v': 1,
         'rules': [
-          {'id': 'x', 'enabled': false, 'when': {}, 'then': {'kind': 'k'}},
+          {
+            'id': 'x',
+            'enabled': false,
+            'when': {},
+            'then': {'kind': 'k'},
+          },
         ],
       });
       expect(classifyTx(tx(), rs).kind, isNull);
@@ -205,8 +296,17 @@ void main() {
       final rs = RuleCodec.decode({
         'v': 1,
         'rules': [
-          {'id': 'low', 'when': {}, 'then': {'kind': 'low'}},
-          {'id': 'high', 'priority': 700, 'when': {}, 'then': {'kind': 'high'}},
+          {
+            'id': 'low',
+            'when': {},
+            'then': {'kind': 'low'},
+          },
+          {
+            'id': 'high',
+            'priority': 700,
+            'when': {},
+            'then': {'kind': 'high'},
+          },
         ],
       });
       expect(rs.rules.first.id, 'high');
@@ -217,7 +317,18 @@ void main() {
   group('JSON', () {
     test('encode -> decode 왕복이 같은 결과를 낸다', () {
       final src = set([
-        r('a', {'merchantRegex': r'^OTT-\d$', 'dayOfMonth': {'from': 1, 'to': 5}, 'anyOf': [{'major': 'x'}]}, {'kind': 'k', 'living': null}, override: true),
+        r(
+          'a',
+          {
+            'merchantRegex': r'^OTT-\d$',
+            'dayOfMonth': {'from': 1, 'to': 5},
+            'anyOf': [
+              {'major': 'x'},
+            ],
+          },
+          {'kind': 'k', 'living': null},
+          override: true,
+        ),
         r('b', {'dateFrom': '2026-01-01', 'amountAbsMin': 5}, {'oneOff': true}),
       ]);
       final again = RuleCodec.decode(RuleCodec.encode(src));
@@ -227,16 +338,77 @@ void main() {
     test('모르는 키·잘못된 값은 거부한다', () {
       void bad(Map<String, Object?> j) => expect(() => RuleCodec.decode(j), throwsFormatException);
       bad({'v': 2, 'rules': []});
-      bad({'v': 1, 'rules': [{'id': 'a', 'when': {'merchantContain': 'x'}, 'then': {'kind': 'k'}}]});
-      bad({'v': 1, 'rules': [{'id': 'a', 'when': {}, 'then': {'color': 'red'}}]});
-      bad({'v': 1, 'rules': [{'id': 'a', 'when': {}, 'then': {}}]});
-      bad({'v': 1, 'rules': [{'id': 'a', 'when': {'amountMin': '5'}, 'then': {'kind': 'k'}}]});
-      bad({'v': 1, 'rules': [{'id': 'a', 'when': {'dateFrom': '2026/01/01'}, 'then': {'kind': 'k'}}]});
-      bad({'v': 1, 'rules': [{'id': 'a', 'when': {'merchantRegex': '('}, 'then': {'kind': 'k'}}]});
-      bad({'v': 1, 'rules': [
-        {'id': 'a', 'when': {}, 'then': {'kind': 'k'}},
-        {'id': 'a', 'when': {}, 'then': {'kind': 'k'}},
-      ]});
+      bad({
+        'v': 1,
+        'rules': [
+          {
+            'id': 'a',
+            'when': {'merchantContain': 'x'},
+            'then': {'kind': 'k'},
+          },
+        ],
+      });
+      bad({
+        'v': 1,
+        'rules': [
+          {
+            'id': 'a',
+            'when': {},
+            'then': {'color': 'red'},
+          },
+        ],
+      });
+      bad({
+        'v': 1,
+        'rules': [
+          {'id': 'a', 'when': {}, 'then': {}},
+        ],
+      });
+      bad({
+        'v': 1,
+        'rules': [
+          {
+            'id': 'a',
+            'when': {'amountMin': '5'},
+            'then': {'kind': 'k'},
+          },
+        ],
+      });
+      bad({
+        'v': 1,
+        'rules': [
+          {
+            'id': 'a',
+            'when': {'dateFrom': '2026/01/01'},
+            'then': {'kind': 'k'},
+          },
+        ],
+      });
+      bad({
+        'v': 1,
+        'rules': [
+          {
+            'id': 'a',
+            'when': {'merchantRegex': '('},
+            'then': {'kind': 'k'},
+          },
+        ],
+      });
+      bad({
+        'v': 1,
+        'rules': [
+          {
+            'id': 'a',
+            'when': {},
+            'then': {'kind': 'k'},
+          },
+          {
+            'id': 'a',
+            'when': {},
+            'then': {'kind': 'k'},
+          },
+        ],
+      });
     });
   });
 
@@ -246,7 +418,15 @@ void main() {
         r('card', {'merchantContains': '가나다카드'}, {'kind': 'cardPayment'}),
         r('own', {'major': '내계좌이체'}, {'kind': 'ownTransfer'}),
         r('inc', {'type': 'income'}, {'kind': 'income'}),
-        r('sp', {'not': {'type': ['income', 'transfer']}}, {'kind': 'spend'}),
+        r(
+          'sp',
+          {
+            'not': {
+              'type': ['income', 'transfer'],
+            },
+          },
+          {'kind': 'spend'},
+        ),
         r('food', {'kind': 'spend', 'merchantContains': '식당'}, {'categoryId': 'eat'}),
         r('etc', {'kind': 'spend'}, {'categoryId': 'etc'}),
         r('big', {'kind': 'spend', 'amountAbsMin': 1000000}, {'oneOff': true}),

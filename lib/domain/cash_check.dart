@@ -7,7 +7,13 @@ import 'pay_day.dart';
 
 /// 통장 하나에서 나가는 돈 한 줄.
 class Outflow {
-  const Outflow({required this.name, required this.amount, required this.isCard, required this.date, required this.payDayText});
+  const Outflow({
+    required this.name,
+    required this.amount,
+    required this.isCard,
+    required this.date,
+    required this.payDayText,
+  });
   final String name;
   final int amount;
 
@@ -111,7 +117,9 @@ CashCheckResult computeCashCheck({
     if (i.monthlyAmount <= 0) continue;
     final cid = i.cardId ?? '';
     final card = cid.isEmpty ? null : cards[cid];
-    final acc = cid.isNotEmpty ? ((card?.withdrawalAccountId ?? '').isNotEmpty ? card!.withdrawalAccountId : i.accountId) : i.accountId;
+    final acc = cid.isNotEmpty
+        ? ((card?.withdrawalAccountId ?? '').isNotEmpty ? card!.withdrawalAccountId : i.accountId)
+        : i.accountId;
     if (acc == null || acc.isEmpty) {
       unassigned.add(i);
       continue;
@@ -119,8 +127,8 @@ CashCheckResult computeCashCheck({
     final key = cid.isNotEmpty
         ? 'card:$cid'
         : isCardItem(i)
-            ? 'text:${i.payment}'
-            : 'item:${i.id}';
+        ? 'text:${i.payment}'
+        : 'item:${i.id}';
     byAcc.putIfAbsent(acc, () => {}).putIfAbsent(key, () => []).add(i);
   }
 
@@ -133,8 +141,15 @@ CashCheckResult computeCashCheck({
       if (line.key.startsWith('item:')) {
         final i = items.first;
         final pd = parsePayDay(i.payDayText);
-        out.add(Outflow(
-            name: i.name, amount: sum, isCard: false, date: pd == null ? null : payDateIn(month, pd), payDayText: i.payDayText));
+        out.add(
+          Outflow(
+            name: i.name,
+            amount: sum,
+            isCard: false,
+            date: pd == null ? null : payDateIn(month, pd),
+            payDayText: i.payDayText,
+          ),
+        );
         continue;
       }
       final estimate = items.any((i) => i.living != null) ? ' · 계획 기준 추정' : '';
@@ -143,20 +158,24 @@ CashCheckResult computeCashCheck({
       String? text;
       if (line.key.startsWith('card:')) {
         final card = cards[line.key.substring(5)];
-        label = (card?.nickname ?? '').isNotEmpty ? card!.nickname : (items.first.payment.isEmpty ? '카드' : items.first.payment);
+        label = (card?.nickname ?? '').isNotEmpty
+            ? card!.nickname
+            : (items.first.payment.isEmpty ? '카드' : items.first.payment);
         final d = card?.payDay;
         pd = d != null && d >= 1 && d <= 31 ? PayDay.day(d) : null;
         text = pd == null ? null : '${pd.day}일';
       } else {
         label = items.first.payment.isEmpty ? '카드' : items.first.payment;
       }
-      out.add(Outflow(
-        name: '$label 대금 (항목 ${items.length}개)$estimate',
-        amount: sum,
-        isCard: true,
-        date: pd == null ? null : payDateIn(month, pd),
-        payDayText: text,
-      ));
+      out.add(
+        Outflow(
+          name: '$label 대금 (항목 ${items.length}개)$estimate',
+          amount: sum,
+          isCard: true,
+          date: pd == null ? null : payDateIn(month, pd),
+          payDayText: text,
+        ),
+      );
     }
     out.sort((a, b) {
       if (a.date == null && b.date == null) return b.amount.compareTo(a.amount);
@@ -165,13 +184,15 @@ CashCheckResult computeCashCheck({
       final c = a.date!.compareTo(b.date!);
       return c != 0 ? c : b.amount.compareTo(a.amount);
     });
-    accounts.add(AccountCash(
-      accountId: e.key,
-      name: accountNames[e.key] ?? e.key,
-      balance: balances[e.key],
-      excluded: excluded.contains(e.key),
-      outflows: out,
-    ));
+    accounts.add(
+      AccountCash(
+        accountId: e.key,
+        name: accountNames[e.key] ?? e.key,
+        balance: balances[e.key],
+        excluded: excluded.contains(e.key),
+        outflows: out,
+      ),
+    );
   }
   accounts.sort((a, b) => b.total.compareTo(a.total));
   return CashCheckResult(accounts: accounts, unassigned: unassigned);

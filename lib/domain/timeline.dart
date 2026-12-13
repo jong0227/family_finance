@@ -45,12 +45,7 @@ String addMonths(String month, int n) {
 }
 
 /// [from]('YYYY-MM') 부터 [months] 개월. 회차 표기의 현재 회차는 [from] 달 기준으로 본다.
-List<TimelineMonth> buildTimeline({
-  required Plan plan,
-  required String from,
-  int months = 6,
-  int largeMin = 300000,
-}) {
+List<TimelineMonth> buildTimeline({required Plan plan, required String from, int months = 6, int largeMin = 300000}) {
   final result = <TimelineMonth>[];
   for (var k = 0; k < months; k++) {
     final month = addMonths(from, k);
@@ -62,13 +57,15 @@ List<TimelineMonth> buildTimeline({
       if (inst != null) {
         final remaining = inst.total - inst.current;
         if (k <= remaining) {
-          entries.add(TimelineEntry(
-            name: i.name,
-            amount: i.monthlyAmount,
-            kind: TimelineKind.installment,
-            remaining: remaining,
-            endMonth: addMonths(from, remaining),
-          ));
+          entries.add(
+            TimelineEntry(
+              name: i.name,
+              amount: i.monthlyAmount,
+              kind: TimelineKind.installment,
+              remaining: remaining,
+              endMonth: addMonths(from, remaining),
+            ),
+          );
         }
       } else if (text.contains('할부')) {
         entries.add(TimelineEntry(name: i.name, amount: i.monthlyAmount, kind: TimelineKind.installmentUnknown));

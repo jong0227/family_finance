@@ -120,7 +120,6 @@ class DiagnosisResult {
   /// 고정이라 판정에서 뺀 것.
   List<DiagnosisRow> get fixed => rows.where((r) => r.fixed).toList();
 
-
   int get cutTotal => cut.fold(0, (a, r) => a + r.diff);
   int get slackTotal => slack.fold(0, (a, r) => a - r.diff);
 }
@@ -149,19 +148,21 @@ DiagnosisResult diagnose({
     final fixed = rules.fixedGroups.contains(i.group);
     final over = actual > i.monthlyAmount * (1 + rules.overTolerance);
     final under = actual < i.monthlyAmount * rules.slackRatio;
-    rows.add(DiagnosisRow(
-      key: i.id,
-      label: i.name,
-      scope: DiagnosisScope.item,
-      plan: i.monthlyAmount,
-      months: const [],
-      actuals: [actual],
-      average: actual,
-      overMonths: 0,
-      underMonths: 0,
-      verdict: over ? Verdict.cut : (under ? Verdict.slack : Verdict.ok),
-      fixed: fixed,
-    ));
+    rows.add(
+      DiagnosisRow(
+        key: i.id,
+        label: i.name,
+        scope: DiagnosisScope.item,
+        plan: i.monthlyAmount,
+        months: const [],
+        actuals: [actual],
+        average: actual,
+        overMonths: 0,
+        underMonths: 0,
+        verdict: over ? Verdict.cut : (under ? Verdict.slack : Verdict.ok),
+        fixed: fixed,
+      ),
+    );
   }
   return DiagnosisResult(rows);
 }

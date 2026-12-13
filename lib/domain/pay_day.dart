@@ -4,9 +4,7 @@ library;
 /// 해석한 결제일. [lastDay] 가 true 면 매월 말일.
 class PayDay {
   const PayDay.day(int this.day) : lastDay = false;
-  const PayDay.last()
-      : day = null,
-        lastDay = true;
+  const PayDay.last() : day = null, lastDay = true;
   final int? day;
   final bool lastDay;
 

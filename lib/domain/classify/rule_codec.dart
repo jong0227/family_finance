@@ -12,10 +12,34 @@ class RuleCodec {
   const RuleCodec._();
 
   static const _matchKeys = {
-    'type', 'major', 'minor', 'merchantEquals', 'merchantContains', 'merchantStartsWith', 'merchantRegex',
-    'paymentIn', 'paymentStartsWith', 'paymentContains', 'accountId', 'cardId', 'tag', 'memoContains',
-    'amountEq', 'amountMin', 'amountMax', 'amountAbsEq', 'amountAbsMin', 'amountAbsMax',
-    'dateFrom', 'dateTo', 'dayOfMonth', 'kind', 'categoryId', 'oneOff', 'anyOf', 'not',
+    'type',
+    'major',
+    'minor',
+    'merchantEquals',
+    'merchantContains',
+    'merchantStartsWith',
+    'merchantRegex',
+    'paymentIn',
+    'paymentStartsWith',
+    'paymentContains',
+    'accountId',
+    'cardId',
+    'tag',
+    'memoContains',
+    'amountEq',
+    'amountMin',
+    'amountMax',
+    'amountAbsEq',
+    'amountAbsMin',
+    'amountAbsMax',
+    'dateFrom',
+    'dateTo',
+    'dayOfMonth',
+    'kind',
+    'categoryId',
+    'oneOff',
+    'anyOf',
+    'not',
   };
   static const _thenKeys = {'kind', 'categoryId', 'living', 'oneOff'};
   static const _ruleKeys = {'id', 'when', 'then', 'override', 'priority', 'enabled', 'note'};
@@ -43,18 +67,14 @@ class RuleCodec {
       });
     final ck = json['consumptionKind'];
     if (ck != null && ck is! String) throw const FormatException('consumptionKind 는 문자열');
-    return RuleSet(
-      version: 1,
-      consumptionKind: (ck as String?) ?? 'spend',
-      rules: [for (final e in indexed) e.$2],
-    );
+    return RuleSet(version: 1, consumptionKind: (ck as String?) ?? 'spend', rules: [for (final e in indexed) e.$2]);
   }
 
   static Map<String, Object?> encode(RuleSet set) => {
-        'v': set.version,
-        'consumptionKind': set.consumptionKind,
-        'rules': [for (final r in set.rules) _encodeRule(r)],
-      };
+    'v': set.version,
+    'consumptionKind': set.consumptionKind,
+    'rules': [for (final r in set.rules) _encodeRule(r)],
+  };
 
   // ---- decode ----
 
@@ -215,49 +235,49 @@ class RuleCodec {
   // ---- encode ----
 
   static Map<String, Object?> _encodeRule(ClassifyRule r) => {
-        'id': r.id,
-        if (r.note != null) 'note': r.note,
-        if (!r.enabled) 'enabled': false,
-        if (r.priority != 0) 'priority': r.priority,
-        if (r.override) 'override': true,
-        'when': _encodeMatch(r.match),
-        'then': {
-          if (r.then.setKind) 'kind': r.then.kind,
-          if (r.then.setCategoryId) 'categoryId': r.then.categoryId,
-          if (r.then.setLiving) 'living': r.then.living,
-          if (r.then.setOneOff) 'oneOff': r.then.oneOff,
-        },
-      };
+    'id': r.id,
+    if (r.note != null) 'note': r.note,
+    if (!r.enabled) 'enabled': false,
+    if (r.priority != 0) 'priority': r.priority,
+    if (r.override) 'override': true,
+    'when': _encodeMatch(r.match),
+    'then': {
+      if (r.then.setKind) 'kind': r.then.kind,
+      if (r.then.setCategoryId) 'categoryId': r.then.categoryId,
+      if (r.then.setLiving) 'living': r.then.living,
+      if (r.then.setOneOff) 'oneOff': r.then.oneOff,
+    },
+  };
 
   static Map<String, Object?> _encodeMatch(RuleMatch m) => {
-        if (m.type != null) 'type': m.type,
-        if (m.major != null) 'major': m.major,
-        if (m.minor != null) 'minor': m.minor,
-        if (m.merchantEquals != null) 'merchantEquals': m.merchantEquals,
-        if (m.merchantContains != null) 'merchantContains': m.merchantContains,
-        if (m.merchantStartsWith != null) 'merchantStartsWith': m.merchantStartsWith,
-        if (m.merchantRegexSource != null) 'merchantRegex': m.merchantRegexSource,
-        if (m.paymentIn != null) 'paymentIn': m.paymentIn,
-        if (m.paymentStartsWith != null) 'paymentStartsWith': m.paymentStartsWith,
-        if (m.paymentContains != null) 'paymentContains': m.paymentContains,
-        if (m.accountId != null) 'accountId': m.accountId,
-        if (m.cardId != null) 'cardId': m.cardId,
-        if (m.tag != null) 'tag': m.tag,
-        if (m.memoContains != null) 'memoContains': m.memoContains,
-        if (m.amountEq != null) 'amountEq': m.amountEq,
-        if (m.amountMin != null) 'amountMin': m.amountMin,
-        if (m.amountMax != null) 'amountMax': m.amountMax,
-        if (m.amountAbsEq != null) 'amountAbsEq': m.amountAbsEq,
-        if (m.amountAbsMin != null) 'amountAbsMin': m.amountAbsMin,
-        if (m.amountAbsMax != null) 'amountAbsMax': m.amountAbsMax,
-        if (m.dateFrom != null) 'dateFrom': m.dateFrom,
-        if (m.dateTo != null) 'dateTo': m.dateTo,
-        if (m.dayFrom != null || m.dayTo != null)
-          'dayOfMonth': {if (m.dayFrom != null) 'from': m.dayFrom, if (m.dayTo != null) 'to': m.dayTo},
-        if (m.kind != null) 'kind': m.kind,
-        if (m.categoryId != null) 'categoryId': m.categoryId,
-        if (m.oneOff != null) 'oneOff': m.oneOff,
-        if (m.anyOf != null) 'anyOf': [for (final a in m.anyOf!) _encodeMatch(a)],
-        if (m.not != null) 'not': _encodeMatch(m.not!),
-      };
+    if (m.type != null) 'type': m.type,
+    if (m.major != null) 'major': m.major,
+    if (m.minor != null) 'minor': m.minor,
+    if (m.merchantEquals != null) 'merchantEquals': m.merchantEquals,
+    if (m.merchantContains != null) 'merchantContains': m.merchantContains,
+    if (m.merchantStartsWith != null) 'merchantStartsWith': m.merchantStartsWith,
+    if (m.merchantRegexSource != null) 'merchantRegex': m.merchantRegexSource,
+    if (m.paymentIn != null) 'paymentIn': m.paymentIn,
+    if (m.paymentStartsWith != null) 'paymentStartsWith': m.paymentStartsWith,
+    if (m.paymentContains != null) 'paymentContains': m.paymentContains,
+    if (m.accountId != null) 'accountId': m.accountId,
+    if (m.cardId != null) 'cardId': m.cardId,
+    if (m.tag != null) 'tag': m.tag,
+    if (m.memoContains != null) 'memoContains': m.memoContains,
+    if (m.amountEq != null) 'amountEq': m.amountEq,
+    if (m.amountMin != null) 'amountMin': m.amountMin,
+    if (m.amountMax != null) 'amountMax': m.amountMax,
+    if (m.amountAbsEq != null) 'amountAbsEq': m.amountAbsEq,
+    if (m.amountAbsMin != null) 'amountAbsMin': m.amountAbsMin,
+    if (m.amountAbsMax != null) 'amountAbsMax': m.amountAbsMax,
+    if (m.dateFrom != null) 'dateFrom': m.dateFrom,
+    if (m.dateTo != null) 'dateTo': m.dateTo,
+    if (m.dayFrom != null || m.dayTo != null)
+      'dayOfMonth': {if (m.dayFrom != null) 'from': m.dayFrom, if (m.dayTo != null) 'to': m.dayTo},
+    if (m.kind != null) 'kind': m.kind,
+    if (m.categoryId != null) 'categoryId': m.categoryId,
+    if (m.oneOff != null) 'oneOff': m.oneOff,
+    if (m.anyOf != null) 'anyOf': [for (final a in m.anyOf!) _encodeMatch(a)],
+    if (m.not != null) 'not': _encodeMatch(m.not!),
+  };
 }

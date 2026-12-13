@@ -57,8 +57,9 @@ MonthReport buildMonthReport({
   Set<String> planExcludeGroups = const {'저축'},
   int topN = 5,
 }) {
-  final planTotal =
-      plan.items.where((i) => !planExcludeGroups.contains(i.group)).fold<int>(0, (a, i) => a + i.monthlyAmount);
+  final planTotal = plan.items
+      .where((i) => !planExcludeGroups.contains(i.group))
+      .fold<int>(0, (a, i) => a + i.monthlyAmount);
   final lp = plan.livingPlan;
   final keys = <String>[
     ...livingGroups.where((g) => lp.containsKey(g) || (agg?.living[g] ?? 0) != 0),

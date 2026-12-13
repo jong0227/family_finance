@@ -21,22 +21,26 @@ class UpdateBanner extends ConsumerWidget {
         onTap: progress == null ? () => ref.read(updateProgressProvider.notifier).install(context, release) : null,
         child: Padding(
           padding: const EdgeInsets.symmetric(horizontal: AppGap.page, vertical: AppGap.sm),
-          child: Row(children: [
-            Icon(Icons.system_update_alt, size: AppSize.icon, color: p.info),
-            const SizedBox(width: AppGap.sm),
-            Expanded(
-              child: Text(
-                progress == null ? '새 버전 ${release.version} — 눌러서 업데이트' : '내려받는 중 ${(progress * 100).toStringAsFixed(0)}%',
-                style: AppText.label.copyWith(color: p.info).tnum,
+          child: Row(
+            children: [
+              Icon(Icons.system_update_alt, size: AppSize.icon, color: p.info),
+              const SizedBox(width: AppGap.sm),
+              Expanded(
+                child: Text(
+                  progress == null
+                      ? '새 버전 ${release.version} — 눌러서 업데이트'
+                      : '내려받는 중 ${(progress * 100).toStringAsFixed(0)}%',
+                  style: AppText.label.copyWith(color: p.info).tnum,
+                ),
               ),
-            ),
-            if (progress != null)
-              SizedBox(
-                width: AppSize.icon,
-                height: AppSize.icon,
-                child: CircularProgressIndicator(strokeWidth: AppSize.planTick, value: progress, color: p.info),
-              ),
-          ]),
+              if (progress != null)
+                SizedBox(
+                  width: AppSize.icon,
+                  height: AppSize.icon,
+                  child: CircularProgressIndicator(strokeWidth: AppSize.planTick, value: progress, color: p.info),
+                ),
+            ],
+          ),
         ),
       ),
     );

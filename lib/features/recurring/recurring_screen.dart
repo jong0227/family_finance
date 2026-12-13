@@ -24,8 +24,11 @@ class _RecurringScreenState extends ConsumerState<RecurringScreen> {
 
   @override
   Widget build(BuildContext context) {
-    return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-      PageHeader('정기',
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        PageHeader(
+          '정기',
           trailing: SegmentedButton<int>(
             showSelectedIcon: false,
             segments: const [
@@ -34,9 +37,11 @@ class _RecurringScreenState extends ConsumerState<RecurringScreen> {
             ],
             selected: {_tab},
             onSelectionChanged: (s) => setState(() => _tab = s.first),
-          )),
-      Expanded(child: _tab == 0 ? _fixed(context) : _subscriptions(context)),
-    ]);
+          ),
+        ),
+        Expanded(child: _tab == 0 ? _fixed(context) : _subscriptions(context)),
+      ],
+    );
   }
 
   Widget _fixed(BuildContext context) {
@@ -49,45 +54,56 @@ class _RecurringScreenState extends ConsumerState<RecurringScreen> {
     final items = plan.items.where((i) => _group == null || i.group == _group).toList();
     final total = items.fold<int>(0, (a, i) => a + i.monthlyAmount);
 
-    return ListView(padding: const EdgeInsets.only(bottom: AppGap.xl), children: [
-      ChipBar(children: [
-        ChoiceChip(label: const Text('전체'), selected: _group == null, onSelected: (_) => setState(() => _group = null)),
-        for (final g in groups)
-          ChoiceChip(label: Text(g), selected: _group == g, onSelected: (_) => setState(() => _group = g)),
-      ]),
-      SectionCard(
-        title: '월 ${man(total)}',
-        trailing: '${items.length}개 · 계획 기준',
-        list: true,
-        child: Column(children: [
-          for (final (n, i) in items.indexed)
-            AmountRow(
-              onTap: () => showPlanItemSheet(context, item: i, plan: plan),
-              title: i.name,
-              sub: [
-                i.category,
-                if (i.payment.isNotEmpty) i.payment,
-                if ((i.accountName ?? '').isNotEmpty) '→ ${i.accountName}',
-                if ((i.payDayText ?? '').isNotEmpty) i.payDayText!,
-              ].join(' · '),
-              amount: won(i.monthlyAmount),
-              divider: n < items.length - 1,
+    return ListView(
+      padding: const EdgeInsets.only(bottom: AppGap.xl),
+      children: [
+        ChipBar(
+          children: [
+            ChoiceChip(
+              label: const Text('전체'),
+              selected: _group == null,
+              onSelected: (_) => setState(() => _group = null),
             ),
-        ]),
-      ),
-      Padding(
-        padding: const EdgeInsets.symmetric(horizontal: AppGap.page),
-        child: Align(
-          alignment: Alignment.centerLeft,
-          child: TextButton.icon(
-            onPressed: () => showPlanItemSheet(context, plan: plan, initialGroup: _group),
-            icon: const Icon(Icons.add, size: AppSize.icon),
-            label: const Text('항목 추가'),
+            for (final g in groups)
+              ChoiceChip(label: Text(g), selected: _group == g, onSelected: (_) => setState(() => _group = g)),
+          ],
+        ),
+        SectionCard(
+          title: '월 ${man(total)}',
+          trailing: '${items.length}개 · 계획 기준',
+          list: true,
+          child: Column(
+            children: [
+              for (final (n, i) in items.indexed)
+                AmountRow(
+                  onTap: () => showPlanItemSheet(context, item: i, plan: plan),
+                  title: i.name,
+                  sub: [
+                    i.category,
+                    if (i.payment.isNotEmpty) i.payment,
+                    if ((i.accountName ?? '').isNotEmpty) '→ ${i.accountName}',
+                    if ((i.payDayText ?? '').isNotEmpty) i.payDayText!,
+                  ].join(' · '),
+                  amount: won(i.monthlyAmount),
+                  divider: n < items.length - 1,
+                ),
+            ],
           ),
         ),
-      ),
-      const FootNote('→ 통장: 그 카드값이 빠지는 통장 · 항목을 누르면 고쳐요'),
-    ]);
+        Padding(
+          padding: const EdgeInsets.symmetric(horizontal: AppGap.page),
+          child: Align(
+            alignment: Alignment.centerLeft,
+            child: TextButton.icon(
+              onPressed: () => showPlanItemSheet(context, plan: plan, initialGroup: _group),
+              icon: const Icon(Icons.add, size: AppSize.icon),
+              label: const Text('항목 추가'),
+            ),
+          ),
+        ),
+        const FootNote('→ 통장: 그 카드값이 빠지는 통장 · 항목을 누르면 고쳐요'),
+      ],
+    );
   }
 
   Widget _subscriptions(BuildContext context) {
@@ -101,37 +117,45 @@ class _RecurringScreenState extends ConsumerState<RecurringScreen> {
           ..sort((a, b) => b.monthlyCost.minor.compareTo(a.monthlyCost.minor));
         final total = active.where((s) => s.currency == Money.krw).fold<int>(0, (sum, s) => sum + s.monthlyCost.minor);
         final readOnly = ref.watch(subscriptionsReadOnlyProvider);
-        return ListView(padding: const EdgeInsets.only(top: AppGap.xs, bottom: AppGap.xl), children: [
-          if (readOnly)
-            const Padding(padding: EdgeInsets.symmetric(horizontal: AppGap.page), child: ReadOnlyBanner()),
-          SectionCard(
-            title: '월 ${man(total)}',
-            trailing: '구독 ${active.length}개 · Ninedogs 와 같은 데이터',
-            list: true,
-            child: Column(children: [
-              for (final (i, s) in active.indexed)
-                AmountRow(
-                  onTap: () => showSubscriptionSheet(context, sub: s),
-                  title: s.name,
-                  leading: s.owner == null ? null : OwnerBadge(name: people.nameOf(s.owner!), owner: s.owner!),
-                  sub: [s.cycle.label, if ((s.paymentMethod ?? '').isNotEmpty) s.paymentMethod!].join(' · '),
-                  amount: s.currency == Money.krw ? won(s.monthlyCost.minor) : s.monthlyCost.format(),
-                  divider: i < active.length - 1,
-                ),
-            ]),
-          ),
-          Padding(
-            padding: const EdgeInsets.symmetric(horizontal: AppGap.page),
-            child: Align(
-              alignment: Alignment.centerLeft,
-              child: TextButton.icon(
-                onPressed: readOnly ? null : () => showSubscriptionSheet(context),
-                icon: const Icon(Icons.add, size: AppSize.icon),
-                label: const Text('구독 추가'),
+        return ListView(
+          padding: const EdgeInsets.only(top: AppGap.xs, bottom: AppGap.xl),
+          children: [
+            if (readOnly)
+              const Padding(
+                padding: EdgeInsets.symmetric(horizontal: AppGap.page),
+                child: ReadOnlyBanner(),
+              ),
+            SectionCard(
+              title: '월 ${man(total)}',
+              trailing: '구독 ${active.length}개 · Ninedogs 와 같은 데이터',
+              list: true,
+              child: Column(
+                children: [
+                  for (final (i, s) in active.indexed)
+                    AmountRow(
+                      onTap: () => showSubscriptionSheet(context, sub: s),
+                      title: s.name,
+                      leading: s.owner == null ? null : OwnerBadge(name: people.nameOf(s.owner!), owner: s.owner!),
+                      sub: [s.cycle.label, if ((s.paymentMethod ?? '').isNotEmpty) s.paymentMethod!].join(' · '),
+                      amount: s.currency == Money.krw ? won(s.monthlyCost.minor) : s.monthlyCost.format(),
+                      divider: i < active.length - 1,
+                    ),
+                ],
               ),
             ),
-          ),
-        ]);
+            Padding(
+              padding: const EdgeInsets.symmetric(horizontal: AppGap.page),
+              child: Align(
+                alignment: Alignment.centerLeft,
+                child: TextButton.icon(
+                  onPressed: readOnly ? null : () => showSubscriptionSheet(context),
+                  icon: const Icon(Icons.add, size: AppSize.icon),
+                  label: const Text('구독 추가'),
+                ),
+              ),
+            ),
+          ],
+        );
       },
     );
   }

@@ -16,15 +16,24 @@ class SheetFrame extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => Padding(
-        padding: EdgeInsets.fromLTRB(AppGap.page, AppGap.md, AppGap.page, AppGap.md + MediaQuery.viewInsetsOf(context).bottom),
-        child: SingleChildScrollView(
-          child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-            Text(title, style: AppText.titleLg),
-            const SizedBox(height: AppGap.md),
-            ...children,
-          ]),
-        ),
-      );
+    padding: EdgeInsets.fromLTRB(
+      AppGap.page,
+      AppGap.md,
+      AppGap.page,
+      AppGap.md + MediaQuery.viewInsetsOf(context).bottom,
+    ),
+    child: SingleChildScrollView(
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Text(title, style: AppText.titleLg),
+          const SizedBox(height: AppGap.md),
+          ...children,
+        ],
+      ),
+    ),
+  );
 }
 
 /// 작은 입력 칸 라벨 + 위젯.
@@ -35,13 +44,16 @@ class SheetField extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => Padding(
-        padding: const EdgeInsets.only(bottom: AppGap.cozy),
-        child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-          Text(label, style: AppText.caption.copyWith(color: context.palette.textMuted)),
-          const SizedBox(height: AppGap.xs),
-          child,
-        ]),
-      );
+    padding: const EdgeInsets.only(bottom: AppGap.cozy),
+    child: Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Text(label, style: AppText.caption.copyWith(color: context.palette.textMuted)),
+        const SizedBox(height: AppGap.xs),
+        child,
+      ],
+    ),
+  );
 }
 
 Future<bool> confirmDelete(BuildContext context, String what) async =>
@@ -51,7 +63,10 @@ Future<bool> confirmDelete(BuildContext context, String what) async =>
         title: Text('$what 지울까요?', style: AppText.title),
         actions: [
           TextButton(onPressed: () => Navigator.pop(c, false), child: const Text('취소')),
-          TextButton(onPressed: () => Navigator.pop(c, true), child: Text('지우기', style: AppText.bodyStrong.copyWith(color: c.palette.over))),
+          TextButton(
+            onPressed: () => Navigator.pop(c, true),
+            child: Text('지우기', style: AppText.bodyStrong.copyWith(color: c.palette.over)),
+          ),
         ],
       ),
     ) ??
@@ -151,73 +166,134 @@ class _PlanItemSheetState extends ConsumerState<_PlanItemSheet> {
     final p = context.palette;
     final item = widget.item;
     final accounts = ref.watch(accountsProvider).value ?? const <AccountRef>[];
-    final payments = {for (final i in widget.plan.items) if (i.payment.isNotEmpty) i.payment}.toList();
+    final payments = {
+      for (final i in widget.plan.items)
+        if (i.payment.isNotEmpty) i.payment,
+    }.toList();
     final groups = {for (final c in widget.plan.categories) c.group}.toList();
-    final cats = [for (final c in widget.plan.categories) if (c.group == _group) c.category];
+    final cats = [
+      for (final c in widget.plan.categories)
+        if (c.group == _group) c.category,
+    ];
 
-    return SheetFrame(title: item == null ? '고정지출 추가' : item.name, children: [
-      if (item != null) Text('${item.group} · ${item.category}', style: AppText.caption.copyWith(color: p.textSub)),
-      if (item == null) ...[
-        SheetField('구분', _chips(groups, _group, (g) => setState(() {
-              _group = g;
-              _category = widget.plan.categories.firstWhere((c) => c.group == g).category;
-            }))),
-        SheetField('지출 분류', _chips(cats, _category, (c) => setState(() => _category = c))),
-        SheetField('이름', TextField(controller: _name, style: AppText.body, decoration: const InputDecoration(hintText: '예: 항목 이름'))),
-      ],
-      SheetField(
-        '월 계획 금액 (원)',
-        TextField(
-          controller: _amount,
-          keyboardType: TextInputType.number,
-          inputFormatters: [FilteringTextInputFormatter.allow(RegExp(r'[0-9,]'))],
-          style: AppText.body.tnum,
-          decoration: const InputDecoration(hintText: '0'),
-        ),
-      ),
-      SheetField('결제 수단(카드)', Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-        TextField(controller: _payment, style: AppText.body, decoration: const InputDecoration(hintText: '예: 가나다카드')),
-        if (payments.isNotEmpty) ...[
-          const SizedBox(height: AppGap.xs),
-          ChipBar(children: [
-            for (final s in payments) ActionChip(label: Text(s), onPressed: () => setState(() => _payment.text = s)),
-          ]),
-        ],
-      ])),
-      SheetField('출금 통장', ChipBar(children: [
-        ChoiceChip(label: const Text('없음'), selected: _accountId == null, onSelected: (_) => setState(() => _accountId = null)),
-        for (final a in accounts)
-          ChoiceChip(label: Text(a.name), selected: _accountId == a.id, onSelected: (_) => setState(() => _accountId = a.id)),
-        // 목록에 없는(지운) 통장 id 를 가진 항목도 값이 사라지지 않게 보여 준다.
-        if (_accountId != null && !accounts.any((a) => a.id == _accountId))
-          ChoiceChip(label: const Text('기존 통장'), selected: true, onSelected: (_) {}),
-      ])),
-      SheetField('결제일', TextField(controller: _payDay, style: AppText.body, decoration: const InputDecoration(hintText: '예: 매월 21일'))),
-      if (_error != null) Padding(
-        padding: const EdgeInsets.only(bottom: AppGap.sm),
-        child: Text(_error!, style: AppText.caption.copyWith(color: p.over)),
-      ),
-      Row(children: [
-        if (item != null)
-          TextButton(
-            onPressed: _busy
-                ? null
-                : () async {
-                    if (await confirmDelete(context, '‘${item.name}’ 항목을')) {
-                      _run(() => ref.read(planActionsProvider).delete(item.id));
-                    }
-                  },
-            child: Text('삭제', style: AppText.bodyStrong.copyWith(color: p.over)),
+    return SheetFrame(
+      title: item == null ? '고정지출 추가' : item.name,
+      children: [
+        if (item != null) Text('${item.group} · ${item.category}', style: AppText.caption.copyWith(color: p.textSub)),
+        if (item == null) ...[
+          SheetField(
+            '구분',
+            _chips(
+              groups,
+              _group,
+              (g) => setState(() {
+                _group = g;
+                _category = widget.plan.categories.firstWhere((c) => c.group == g).category;
+              }),
+            ),
           ),
-        const Spacer(),
-        TextButton(onPressed: _busy ? null : () => Navigator.pop(context), child: const Text('취소')),
-        const SizedBox(width: AppGap.sm),
-        FilledButton(onPressed: _busy ? null : _save, child: const Text('저장')),
-      ]),
-    ]);
+          SheetField('지출 분류', _chips(cats, _category, (c) => setState(() => _category = c))),
+          SheetField(
+            '이름',
+            TextField(
+              controller: _name,
+              style: AppText.body,
+              decoration: const InputDecoration(hintText: '예: 항목 이름'),
+            ),
+          ),
+        ],
+        SheetField(
+          '월 계획 금액 (원)',
+          TextField(
+            controller: _amount,
+            keyboardType: TextInputType.number,
+            inputFormatters: [FilteringTextInputFormatter.allow(RegExp(r'[0-9,]'))],
+            style: AppText.body.tnum,
+            decoration: const InputDecoration(hintText: '0'),
+          ),
+        ),
+        SheetField(
+          '결제 수단(카드)',
+          Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              TextField(
+                controller: _payment,
+                style: AppText.body,
+                decoration: const InputDecoration(hintText: '예: 가나다카드'),
+              ),
+              if (payments.isNotEmpty) ...[
+                const SizedBox(height: AppGap.xs),
+                ChipBar(
+                  children: [
+                    for (final s in payments)
+                      ActionChip(label: Text(s), onPressed: () => setState(() => _payment.text = s)),
+                  ],
+                ),
+              ],
+            ],
+          ),
+        ),
+        SheetField(
+          '출금 통장',
+          ChipBar(
+            children: [
+              ChoiceChip(
+                label: const Text('없음'),
+                selected: _accountId == null,
+                onSelected: (_) => setState(() => _accountId = null),
+              ),
+              for (final a in accounts)
+                ChoiceChip(
+                  label: Text(a.name),
+                  selected: _accountId == a.id,
+                  onSelected: (_) => setState(() => _accountId = a.id),
+                ),
+              // 목록에 없는(지운) 통장 id 를 가진 항목도 값이 사라지지 않게 보여 준다.
+              if (_accountId != null && !accounts.any((a) => a.id == _accountId))
+                ChoiceChip(label: const Text('기존 통장'), selected: true, onSelected: (_) {}),
+            ],
+          ),
+        ),
+        SheetField(
+          '결제일',
+          TextField(
+            controller: _payDay,
+            style: AppText.body,
+            decoration: const InputDecoration(hintText: '예: 매월 21일'),
+          ),
+        ),
+        if (_error != null)
+          Padding(
+            padding: const EdgeInsets.only(bottom: AppGap.sm),
+            child: Text(_error!, style: AppText.caption.copyWith(color: p.over)),
+          ),
+        Row(
+          children: [
+            if (item != null)
+              TextButton(
+                onPressed: _busy
+                    ? null
+                    : () async {
+                        if (await confirmDelete(context, '‘${item.name}’ 항목을')) {
+                          _run(() => ref.read(planActionsProvider).delete(item.id));
+                        }
+                      },
+                child: Text('삭제', style: AppText.bodyStrong.copyWith(color: p.over)),
+              ),
+            const Spacer(),
+            TextButton(onPressed: _busy ? null : () => Navigator.pop(context), child: const Text('취소')),
+            const SizedBox(width: AppGap.sm),
+            FilledButton(onPressed: _busy ? null : _save, child: const Text('저장')),
+          ],
+        ),
+      ],
+    );
   }
 
-  Widget _chips(List<String> values, String? selected, ValueChanged<String> onPick) => ChipBar(children: [
-        for (final v in values) ChoiceChip(label: Text(v), selected: selected == v, onSelected: (_) => onPick(v)),
-      ]);
+  Widget _chips(List<String> values, String? selected, ValueChanged<String> onPick) => ChipBar(
+    children: [
+      for (final v in values) ChoiceChip(label: Text(v), selected: selected == v, onSelected: (_) => onPick(v)),
+    ],
+  );
 }

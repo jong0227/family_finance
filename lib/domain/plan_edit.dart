@@ -34,7 +34,11 @@ class PlanItemFields {
 }
 
 Map<String, Object?> _copy(Map m) => {for (final e in m.entries) e.key as String: _deep(e.value)};
-Object? _deep(Object? v) => v is Map ? _copy(v) : v is List ? [for (final e in v) _deep(e)] : v;
+Object? _deep(Object? v) => v is Map
+    ? _copy(v)
+    : v is List
+    ? [for (final e in v) _deep(e)]
+    : v;
 
 void _applyFields(Map<String, Object?> item, PlanItemFields f) {
   item['monthlyAmount'] = f.monthlyAmount;
@@ -87,14 +91,12 @@ PlanDoc addPlanItem(
       final items = (cm['items'] as List?) ?? (cm['items'] = <Object?>[]);
       final ids = {for (final i in _items(out)) i['id']};
       if (ids.contains(newId)) throw const PlanEditError('항목 id 가 겹쳐요');
-      final item = <String, Object?>{
-        'id': newId,
-        'name': trimmed,
-        'previousPlan': 0,
-        'deleted': false,
-      };
+      final item = <String, Object?>{'id': newId, 'name': trimmed, 'previousPlan': 0, 'deleted': false};
       // 이 분류의 다른 항목이 order 를 쓰면 맨 뒤에 붙인다 (문서 모양 유지).
-      final orders = [for (final i in items) if ((i as Map)['order'] is num) ((i)['order'] as num).toInt()];
+      final orders = [
+        for (final i in items)
+          if ((i as Map)['order'] is num) ((i)['order'] as num).toInt(),
+      ];
       if (orders.isNotEmpty) item['order'] = orders.reduce(max) + 1;
       _applyFields(item, fields);
       items.add(item);

@@ -33,18 +33,18 @@ class ClassifyInput {
   final List<String> tags;
 
   factory ClassifyInput.fromSrc(Map<String, Object?> src, {List<String> tags = const []}) => ClassifyInput(
-        date: src['date'] as String,
-        type: src['type'] as String,
-        amount: (src['amount'] as num).toInt(),
-        major: src['major'] as String?,
-        minor: src['minor'] as String?,
-        merchant: src['merchant'] as String?,
-        payment: src['payment'] as String?,
-        memo: src['memo'] as String?,
-        accountId: src['accountId'] as String?,
-        cardId: src['cardId'] as String?,
-        tags: tags,
-      );
+    date: src['date'] as String,
+    type: src['type'] as String,
+    amount: (src['amount'] as num).toInt(),
+    major: src['major'] as String?,
+    minor: src['minor'] as String?,
+    merchant: src['merchant'] as String?,
+    payment: src['payment'] as String?,
+    memo: src['memo'] as String?,
+    accountId: src['accountId'] as String?,
+    cardId: src['cardId'] as String?,
+    tags: tags,
+  );
 }
 
 /// `when` — 있는 조건은 전부 만족해야 한다(AND). 비어 있으면 모든 거래.

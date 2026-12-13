@@ -7,21 +7,36 @@ import 'package:flutter_test/flutter_test.dart';
 /// 실제 데이터 모양: 월 집계의 지출 분류(byCategoryRegular)는 계획 분류와 이름 체계가 다르다.
 /// 월별 실제는 생활비 묶음(living)에만 있고, 나머지 계획 항목은 recentActual 한 값뿐이다.
 Plan _plan() {
-  Map<String, Object?> item(String id, int amount, {String? living, int? recent}) =>
-      {'id': id, 'name': '항목$id', 'monthlyAmount': amount, 'living': living, 'recentActual': recent, 'payment': ''};
+  Map<String, Object?> item(String id, int amount, {String? living, int? recent}) => {
+    'id': id,
+    'name': '항목$id',
+    'monthlyAmount': amount,
+    'living': living,
+    'recentActual': recent,
+    'payment': '',
+  };
   return Plan.fromJson({
     'groups': [
       {
         'name': '생활비',
         'categories': [
-          {'name': '분류가', 'items': [item('a', 100000, living: '배달'), item('b', 200000, recent: 300000)]},
-          {'name': '분류나', 'items': [item('c', 100000, recent: 50000), item('d', 80000), item('e', 90000, recent: 91000)]},
+          {
+            'name': '분류가',
+            'items': [item('a', 100000, living: '배달'), item('b', 200000, recent: 300000)],
+          },
+          {
+            'name': '분류나',
+            'items': [item('c', 100000, recent: 50000), item('d', 80000), item('e', 90000, recent: 91000)],
+          },
         ],
       },
       {
         'name': '대출',
         'categories': [
-          {'name': '분류고정', 'items': [item('f', 500000, recent: 900000)]},
+          {
+            'name': '분류고정',
+            'items': [item('f', 500000, recent: 900000)],
+          },
         ],
       },
     ],
@@ -29,30 +44,30 @@ Plan _plan() {
 }
 
 MonthAgg _m(String month, {int delivery = 150000, bool partial = false}) => MonthAgg(
-      month: month,
-      consumption: 0,
-      regular: 0,
-      oneOff: 0,
-      // 계획 분류와 겹치지 않는 지출 분류 키(회귀: 이걸로 계획을 비교하면 안 됨).
-      byCategoryRegular: const {'지출분류X': 999999999, '지출분류Y': 1},
-      living: {'배달': delivery},
-      partial: partial,
-      coveredUntil: null,
-    );
+  month: month,
+  consumption: 0,
+  regular: 0,
+  oneOff: 0,
+  // 계획 분류와 겹치지 않는 지출 분류 키(회귀: 이걸로 계획을 비교하면 안 됨).
+  byCategoryRegular: const {'지출분류X': 999999999, '지출분류Y': 1},
+  living: {'배달': delivery},
+  partial: partial,
+  coveredUntil: null,
+);
 
 Tx _tx(String date, int amount, String living, {String merchant = '가게', String minor = '', bool oneOff = false}) => Tx(
-      key: '$date$amount$merchant',
-      date: date,
-      time: '12:00',
-      merchant: merchant,
-      amount: amount,
-      kind: '소비',
-      category: '지출분류X',
-      payment: '카드',
-      oneOff: oneOff,
-      minor: minor,
-      living: living,
-    );
+  key: '$date$amount$merchant',
+  date: date,
+  time: '12:00',
+  merchant: merchant,
+  amount: amount,
+  kind: '소비',
+  category: '지출분류X',
+  payment: '카드',
+  oneOff: oneOff,
+  minor: minor,
+  living: living,
+);
 
 void main() {
   group('진단', () {

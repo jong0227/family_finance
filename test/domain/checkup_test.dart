@@ -7,30 +7,40 @@ import 'package:family_finance/domain/timeline.dart';
 import 'package:family_finance/domain/tx_note.dart';
 import 'package:flutter_test/flutter_test.dart';
 
-Map<String, Object?> _item(String id, int amount,
-        {String? account, String payment = '', String? payDay, String? note, String? living, String? card}) =>
-    {
-      'id': id,
-      'name': '항목$id',
-      'monthlyAmount': amount,
-      'accountId': account,
-      'cardId': card,
-      'payment': payment,
-      'payDayText': payDay,
-      'note': note,
-      'living': living,
-    };
+Map<String, Object?> _item(
+  String id,
+  int amount, {
+  String? account,
+  String payment = '',
+  String? payDay,
+  String? note,
+  String? living,
+  String? card,
+}) => {
+  'id': id,
+  'name': '항목$id',
+  'monthlyAmount': amount,
+  'accountId': account,
+  'cardId': card,
+  'payment': payment,
+  'payDayText': payDay,
+  'note': note,
+  'living': living,
+};
 
-Plan _plan(List<Map<String, Object?>> items, {String group = '생활비'}) => Plan.fromJson({
-      'groups': [
-        {
-          'name': group,
-          'categories': [
-            {'name': '분류', 'items': items},
-          ],
-        },
-      ],
-    }, {'a1': '생활비 통장', 'a2': '월급 통장'});
+Plan _plan(List<Map<String, Object?>> items, {String group = '생활비'}) => Plan.fromJson(
+  {
+    'groups': [
+      {
+        'name': group,
+        'categories': [
+          {'name': '분류', 'items': items},
+        ],
+      },
+    ],
+  },
+  {'a1': '생활비 통장', 'a2': '월급 통장'},
+);
 
 void main() {
   cardTests();
@@ -51,7 +61,7 @@ void main() {
       expect(payDateIn('2026-11', const PayDay.day(21)), DateTime(2026, 11, 23));
       expect(payDateIn('2026-11', const PayDay.day(20)), DateTime(2026, 11, 20));
       expect(payDateIn('2026-02', const PayDay.day(31)), DateTime(2026, 3, 2)); // 28일(토) → 월요일
-        });
+    });
     test('말일', () {
       expect(payDateIn('2026-12', const PayDay.last()), DateTime(2026, 12, 31));
       expect(payDateIn('bad', const PayDay.last()), isNull);
@@ -71,7 +81,13 @@ void main() {
     ]);
 
     test('카드 항목은 한 줄로 합치고 날짜 순, 미정은 맨 뒤', () {
-      final r = computeCashCheck(month: '2026-11', plan: plan, balances: {'a1': 1000000}, cards: cards, accountNames: {'a1': '생활비 통장'});
+      final r = computeCashCheck(
+        month: '2026-11',
+        plan: plan,
+        balances: {'a1': 1000000},
+        cards: cards,
+        accountNames: {'a1': '생활비 통장'},
+      );
       final a1 = r.accounts.firstWhere((a) => a.accountId == 'a1');
       expect(a1.name, '생활비 통장');
       expect(a1.outflows.length, 3);
@@ -99,7 +115,13 @@ void main() {
     });
 
     test('잔액 미입력은 부족 계산에서 빠지고, 제외 통장은 여유로 안 친다', () {
-      final r = computeCashCheck(month: '2026-11', plan: plan, balances: {'a2': 900000}, excluded: {'a2'}, cards: cards);
+      final r = computeCashCheck(
+        month: '2026-11',
+        plan: plan,
+        balances: {'a2': 900000},
+        excluded: {'a2'},
+        cards: cards,
+      );
       final a1 = r.accounts.firstWhere((a) => a.accountId == 'a1');
       expect(a1.shortfall, isNull);
       expect(r.missingBalanceCount, 1);
@@ -120,8 +142,10 @@ void main() {
       final t = buildTimeline(plan: plan, from: '2026-11', months: 3);
       expect(t.map((m) => m.month), ['2026-11', '2026-12', '2027-01']);
       final first = t.first.entries;
-      expect(first.map((e) => e.kind),
-          containsAll([TimelineKind.installment, TimelineKind.installmentUnknown, TimelineKind.large]));
+      expect(
+        first.map((e) => e.kind),
+        containsAll([TimelineKind.installment, TimelineKind.installmentUnknown, TimelineKind.large]),
+      );
       expect(first.length, 3); // 생활비 묶음·소액은 제외
       final inst = first.firstWhere((e) => e.kind == TimelineKind.installment);
       expect(inst.remaining, 7);
@@ -143,13 +167,25 @@ void main() {
   });
 
   group('월말 리포트 집계', () {
-    final plan = _plan([
-      _item('1', 100000, living: '배달'),
-      _item('2', 200000, living: '간식'),
-      _item('3', 300000),
-    ]);
-    Tx tx(String k, String merchant, int amount, {bool oneOff = false, String kind = '소비', String date = '2026-10-05'}) =>
-        Tx(key: k, date: date, time: '10:00', merchant: merchant, amount: amount, kind: kind, category: '', payment: '', oneOff: oneOff);
+    final plan = _plan([_item('1', 100000, living: '배달'), _item('2', 200000, living: '간식'), _item('3', 300000)]);
+    Tx tx(
+      String k,
+      String merchant,
+      int amount, {
+      bool oneOff = false,
+      String kind = '소비',
+      String date = '2026-10-05',
+    }) => Tx(
+      key: k,
+      date: date,
+      time: '10:00',
+      merchant: merchant,
+      amount: amount,
+      kind: kind,
+      category: '',
+      payment: '',
+      oneOff: oneOff,
+    );
     final agg = const MonthAgg(
       month: '2026-10',
       consumption: 900000,
@@ -192,8 +228,24 @@ void main() {
     test('저축 구분은 계획 합계에서 뺀다', () {
       final p = Plan.fromJson({
         'groups': [
-          {'name': '저축', 'categories': [{'name': 'x', 'items': [_item('1', 400000)]}]},
-          {'name': '생활비', 'categories': [{'name': 'y', 'items': [_item('2', 100000)]}]},
+          {
+            'name': '저축',
+            'categories': [
+              {
+                'name': 'x',
+                'items': [_item('1', 400000)],
+              },
+            ],
+          },
+          {
+            'name': '생활비',
+            'categories': [
+              {
+                'name': 'y',
+                'items': [_item('2', 100000)],
+              },
+            ],
+          },
         ],
       }, const {});
       final r = buildMonthReport(month: '2026-10', agg: null, plan: p, txs: const []);
@@ -219,7 +271,12 @@ void main() {
       expect(parseTagInput('a, b  c,,#d'), ['a', 'b', 'c', 'd']);
     });
     test('Tx.fromJson 은 note·userTags·noteBy 를 읽고 없으면 비어 있다', () {
-      final t = Tx.fromJson('k', {'src': {'date': '2026-10-01'}, 'note': '메모', 'userTags': ['a', 3, 'b'], 'noteBy': 'u'});
+      final t = Tx.fromJson('k', {
+        'src': {'date': '2026-10-01'},
+        'note': '메모',
+        'userTags': ['a', 3, 'b'],
+        'noteBy': 'u',
+      });
       expect(t.note, '메모');
       expect(t.userTags, ['a', 'b']);
       expect(t.noteBy, 'u');

@@ -16,12 +16,12 @@ class FinanceApp extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => MaterialApp(
-        title: '우리집 가계',
-        debugShowCheckedModeBanner: false,
-        theme: buildTheme(Brightness.light),
-        darkTheme: buildTheme(Brightness.dark),
-        home: const _Gate(),
-      );
+    title: '우리집 가계',
+    debugShowCheckedModeBanner: false,
+    theme: buildTheme(Brightness.light),
+    darkTheme: buildTheme(Brightness.dark),
+    home: const _Gate(),
+  );
 }
 
 /// 로그인 안 됨 / 가구 연결 안 됨 → 온보딩, 둘 다 되면 탭 틀.
@@ -55,23 +55,27 @@ class _AppShellState extends State<AppShell> {
 
   @override
   Widget build(BuildContext context) => Scaffold(
-        body: SafeArea(
-          child: Column(children: [
-            const UpdateBanner(),
-            Expanded(child: IndexedStack(index: _index, children: _pages)),
-          ]),
-        ),
-        bottomNavigationBar: NavigationBar(
-          selectedIndex: _index,
-          onDestinationSelected: (i) => setState(() => _index = i),
-          labelBehavior: NavigationDestinationLabelBehavior.alwaysShow,
-          destinations: const [
-            NavigationDestination(icon: Icon(Icons.calendar_today_outlined), label: '이번 달'),
-            NavigationDestination(icon: Icon(Icons.show_chart), label: '추이'),
-            NavigationDestination(icon: Icon(Icons.receipt_long_outlined), label: '거래'),
-            NavigationDestination(icon: Icon(Icons.autorenew), label: '정기'),
-            NavigationDestination(icon: Icon(Icons.more_horiz), label: '더보기'),
-          ],
-        ),
-      );
+    body: SafeArea(
+      child: Column(
+        children: [
+          const UpdateBanner(),
+          Expanded(
+            child: IndexedStack(index: _index, children: _pages),
+          ),
+        ],
+      ),
+    ),
+    bottomNavigationBar: NavigationBar(
+      selectedIndex: _index,
+      onDestinationSelected: (i) => setState(() => _index = i),
+      labelBehavior: NavigationDestinationLabelBehavior.alwaysShow,
+      destinations: const [
+        NavigationDestination(icon: Icon(Icons.calendar_today_outlined), label: '이번 달'),
+        NavigationDestination(icon: Icon(Icons.show_chart), label: '추이'),
+        NavigationDestination(icon: Icon(Icons.receipt_long_outlined), label: '거래'),
+        NavigationDestination(icon: Icon(Icons.autorenew), label: '정기'),
+        NavigationDestination(icon: Icon(Icons.more_horiz), label: '더보기'),
+      ],
+    ),
+  );
 }

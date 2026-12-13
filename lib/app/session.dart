@@ -6,9 +6,11 @@ import 'package:shared_preferences/shared_preferences.dart';
 import '../data/auth_service.dart';
 import '../data/finance_store.dart';
 import '../data/shared/shared_household_store.dart';
+import '../domain/assets.dart';
 import '../domain/cash_check.dart';
 import '../domain/diagnosis.dart';
 import '../domain/finance_models.dart';
+import '../domain/payday_forecast.dart';
 import '../domain/plan_edit.dart';
 import '../domain/tx_note.dart';
 
@@ -122,9 +124,9 @@ class KidCategoriesNotifier extends Notifier<Set<String>> {
 final kidCategoriesProvider = NotifierProvider<KidCategoriesNotifier, Set<String>>(KidCategoriesNotifier.new);
 
 /// 생활비 묶음 전체의 거래(구성별 월 지출용). 묶음마다 이미 구독 중인 [livingTxProvider] 를 모은다.
-final allLivingTxProvider = Provider<List<Tx>>((ref) => [
-      for (final g in livingGroups) ...(ref.watch(livingTxProvider(g)).value ?? const <Tx>[]),
-    ]);
+final allLivingTxProvider = Provider<List<Tx>>(
+  (ref) => [for (final g in livingGroups) ...(ref.watch(livingTxProvider(g)).value ?? const <Tx>[])],
+);
 
 final accountsProvider = StreamProvider<List<AccountRef>>((ref) {
   final id = ref.watch(householdIdProvider);
@@ -140,8 +142,9 @@ final contractVersionProvider = StreamProvider<int>((ref) {
 });
 
 /// 구독 읽기 전용 여부(더 새로운 계약 버전이 서버에 있음).
-final subscriptionsReadOnlyProvider =
-    Provider<bool>((ref) => (ref.watch(contractVersionProvider).value ?? kContractVersion) > kContractVersion);
+final subscriptionsReadOnlyProvider = Provider<bool>(
+  (ref) => (ref.watch(contractVersionProvider).value ?? kContractVersion) > kContractVersion,
+);
 
 /// 계획 편집 동작 — 화면은 이것만 부른다(data 를 직접 import 하지 않음).
 class PlanActions {
@@ -203,9 +206,12 @@ class FinanceNoteActions {
   Future<void> setExcluded(String month, String accountId, bool excluded) =>
       _ref.read(financeStoreProvider).setCashExcluded(_hid(), month, accountId, excluded, by: _uid);
 
-  Future<void> saveNote(String txKey, String note, List<String> tags) => _ref
-      .read(financeStoreProvider)
-      .setTxNote(_hid(), txKey, notePayload(note: note, tags: tags, by: _uid));
+  /// 월급날 예상 한 줄의 실제 금액 확정(null = 추정으로 되돌리기).
+  Future<void> confirmPayday(String month, String lineId, int? amount) =>
+      _ref.read(financeStoreProvider).confirmPaydayLine(_hid(), month, lineId, amount, by: _uid);
+
+  Future<void> saveNote(String txKey, String note, List<String> tags) =>
+      _ref.read(financeStoreProvider).setTxNote(_hid(), txKey, notePayload(note: note, tags: tags, by: _uid));
 }
 
 final financeNoteActionsProvider = Provider<FinanceNoteActions>(FinanceNoteActions.new);
@@ -217,16 +223,31 @@ final cashCheckProvider = Provider.family<CashCheckResult?, String>((ref, month)
   final input = ref.watch(cashCheckInputProvider(month)).value ?? const CashCheckInput();
   final names = {for (final a in ref.watch(accountsProvider).value ?? const <AccountRef>[]) a.id: a.name};
   return computeCashCheck(
-      month: month,
-      plan: plan,
-      balances: input.balances,
-      excluded: input.excluded,
-      accountNames: names,
-      cards: {for (final c in ref.watch(cardsProvider).value ?? const <CardRef>[]) c.id: c});
+    month: month,
+    plan: plan,
+    balances: input.balances,
+    excluded: input.excluded,
+    accountNames: names,
+    cards: {for (final c in ref.watch(cardsProvider).value ?? const <CardRef>[]) c.id: c},
+  );
 });
 
 final cardsProvider = StreamProvider<List<CardRef>>((ref) {
   final id = ref.watch(householdIdProvider);
   if (id == null) return Stream.value(const []);
   return ref.watch(financeStoreProvider).watchCards(id);
+});
+
+/// 가장 최근 월급날 예상 문서(없으면 null). 부부가 실시간으로 같이 본다.
+final paydayProvider = StreamProvider<PaydayDoc?>((ref) {
+  final id = ref.watch(householdIdProvider);
+  if (id == null) return Stream.value(null);
+  return ref.watch(financeStoreProvider).watchPayday(id);
+});
+
+/// 자산 스냅샷(최근 13개, 오래된 것부터).
+final assetsProvider = StreamProvider<List<AssetSnapshot>>((ref) {
+  final id = ref.watch(householdIdProvider);
+  if (id == null) return Stream.value(const []);
+  return ref.watch(financeStoreProvider).watchAssets(id);
 });

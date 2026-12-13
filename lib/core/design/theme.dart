@@ -6,33 +6,34 @@ import 'tokens.dart';
 /// Material 기본 보라·파랑이 새어 나오지 않게 primary = ink 로 둔다(DESIGN_SYSTEM 11장).
 ThemeData buildTheme(Brightness brightness) {
   final p = brightness == Brightness.dark ? Palette.dark : Palette.light;
-  final scheme = ColorScheme.fromSeed(
-    seedColor: p.ink,
-    brightness: brightness,
-    dynamicSchemeVariant: DynamicSchemeVariant.monochrome,
-  ).copyWith(
-    primary: p.ink,
-    onPrimary: p.onInk,
-    primaryContainer: p.surfaceMuted,
-    onPrimaryContainer: p.ink,
-    secondary: p.ink,
-    onSecondary: p.onInk,
-    secondaryContainer: p.surfaceMuted,
-    onSecondaryContainer: p.ink,
-    tertiary: p.info,
-    error: p.overMark,
-    surface: p.surface,
-    onSurface: p.ink,
-    onSurfaceVariant: p.textSub,
-    surfaceContainerLowest: p.surface,
-    surfaceContainerLow: p.surface,
-    surfaceContainer: p.surfaceMuted,
-    surfaceContainerHigh: p.surfaceMuted,
-    surfaceContainerHighest: p.surfaceMuted,
-    outline: p.lineStrong,
-    outlineVariant: p.line,
-    surfaceTint: Colors.transparent,
-  );
+  final scheme =
+      ColorScheme.fromSeed(
+        seedColor: p.ink,
+        brightness: brightness,
+        dynamicSchemeVariant: DynamicSchemeVariant.monochrome,
+      ).copyWith(
+        primary: p.ink,
+        onPrimary: p.onInk,
+        primaryContainer: p.surfaceMuted,
+        onPrimaryContainer: p.ink,
+        secondary: p.ink,
+        onSecondary: p.onInk,
+        secondaryContainer: p.surfaceMuted,
+        onSecondaryContainer: p.ink,
+        tertiary: p.info,
+        error: p.overMark,
+        surface: p.surface,
+        onSurface: p.ink,
+        onSurfaceVariant: p.textSub,
+        surfaceContainerLowest: p.surface,
+        surfaceContainerLow: p.surface,
+        surfaceContainer: p.surfaceMuted,
+        surfaceContainerHigh: p.surfaceMuted,
+        surfaceContainerHighest: p.surfaceMuted,
+        outline: p.lineStrong,
+        outlineVariant: p.line,
+        surfaceTint: Colors.transparent,
+      );
   final base = ThemeData(
     useMaterial3: true,
     brightness: brightness,
@@ -77,10 +78,13 @@ ThemeData buildTheme(Brightness brightness) {
       elevation: 0,
       indicatorColor: p.line,
       iconTheme: WidgetStateProperty.resolveWith(
-          (st) => IconThemeData(size: AppSize.navIcon, color: st.contains(selected) ? p.ink : p.textMuted)),
-      labelTextStyle: WidgetStateProperty.resolveWith((st) => st.contains(selected)
-          ? AppText.caption.copyWith(color: p.ink, fontWeight: FontWeight.w600)
-          : AppText.caption.copyWith(color: p.textMuted)),
+        (st) => IconThemeData(size: AppSize.navIcon, color: st.contains(selected) ? p.ink : p.textMuted),
+      ),
+      labelTextStyle: WidgetStateProperty.resolveWith(
+        (st) => st.contains(selected)
+            ? AppText.caption.copyWith(color: p.ink, fontWeight: FontWeight.w600)
+            : AppText.caption.copyWith(color: p.textMuted),
+      ),
     ),
     // 필터 칩(7.3): 꺼짐 = surfaceMuted + textSub, 켜짐 = ink + onInk. 체크 표시 없음.
     chipTheme: ChipThemeData(
@@ -127,7 +131,9 @@ ThemeData buildTheme(Brightness brightness) {
       hintStyle: AppText.body.copyWith(color: p.textMuted),
       border: OutlineInputBorder(borderRadius: BorderRadius.circular(AppRadius.sm), borderSide: BorderSide.none),
       focusedBorder: OutlineInputBorder(
-          borderRadius: BorderRadius.circular(AppRadius.sm), borderSide: BorderSide(color: p.ink)),
+        borderRadius: BorderRadius.circular(AppRadius.sm),
+        borderSide: BorderSide(color: p.ink),
+      ),
     ),
     cardTheme: CardThemeData(
       color: p.surface,

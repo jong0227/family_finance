@@ -9,8 +9,10 @@ String kidCategoryKey(String category) => 'c:$category';
 String kidPartKey(String part) => 'p:$part';
 
 /// 거래에 나온 생활비 구성 이름들(일회성 제외, 이름순).
-List<String> livingPartNames(List<Tx> txs) =>
-    ({for (final t in txs) if (!t.oneOff && t.living != null) t.livingPart}.toList()..sort());
+List<String> livingPartNames(List<Tx> txs) => ({
+  for (final t in txs)
+    if (!t.oneOff && t.living != null) t.livingPart,
+}.toList()..sort());
 
 class KidMonth {
   const KidMonth(this.month, this.amount, this.partial);
@@ -28,7 +30,10 @@ class KidCategoryRow {
 
   /// 항목 `recentActual` 합(값이 있는 항목만). 하나도 없으면 null.
   int? get recentActual {
-    final v = [for (final i in items) if (i.recentActual != null) i.recentActual!];
+    final v = [
+      for (final i in items)
+        if (i.recentActual != null) i.recentActual!,
+    ];
     return v.isEmpty ? null : v.fold<int>(0, (a, b) => a + b);
   }
 }
@@ -78,12 +83,13 @@ KidSpending kidSpending({
       byMonth[t.month] = (byMonth[t.month] ?? 0) - t.amount;
     }
     final ms = [for (final m in win) KidMonth(m.month, byMonth[m.month] ?? 0, m.partial)];
-    final full = [for (final m in ms) if (!m.partial) m.amount];
-    parts.add(KidPartRow(
-      part: name,
-      months: ms,
-      average: full.isEmpty ? 0 : full.reduce((a, b) => a + b) ~/ full.length,
-    ));
+    final full = [
+      for (final m in ms)
+        if (!m.partial) m.amount,
+    ];
+    parts.add(
+      KidPartRow(part: name, months: ms, average: full.isEmpty ? 0 : full.reduce((a, b) => a + b) ~/ full.length),
+    );
   }
   return KidSpending(categories: cats, parts: parts);
 }

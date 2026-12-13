@@ -72,7 +72,8 @@ Subscription editSubscription(
       ];
     } else {
       history = [
-        for (final p in history) PricePoint(effectiveFrom: p.effectiveFrom, amount: p.amount, cycle: p.cycle ?? s.cycle),
+        for (final p in history)
+          PricePoint(effectiveFrom: p.effectiveFrom, amount: p.amount, cycle: p.cycle ?? s.cycle),
         PricePoint(effectiveFrom: from, amount: amount, cycle: nextCycle),
       ];
     }

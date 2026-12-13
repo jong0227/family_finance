@@ -2,6 +2,7 @@ import 'package:family_finance/core/format/won.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 void main() {
+  _shortFormats();
   test('원화 표기', () {
     expect(won(1234567), '1,234,567원');
     expect(won(0), '0원');
@@ -23,5 +24,17 @@ void main() {
   test('거래 금액: 지출은 부호 없음, 환불·수입은 +', () {
     expect(txWon(-12800), '12,800원');
     expect(txWon(15000), '+15,000원');
+  });
+}
+
+void _shortFormats() {
+  test('한눈용 표기', () {
+    expect(manShort(2300000), '230만');
+    expect(manShort(45000), '4.5만');
+    expect(manShort(-300000), '−30만');
+    expect(manSigned(200000), '+20만');
+    expect(manSigned(0), '0');
+    expect(manRange(2300000, 3000000), '230만~300만');
+    expect(manRange(500000, 500000), '50만');
   });
 }

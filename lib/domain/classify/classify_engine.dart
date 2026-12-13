@@ -60,11 +60,11 @@ class _State {
 
 class _Cache {
   _Cache(ClassifyInput tx)
-      : merchant = tx.merchant ?? '',
-        payment = tx.payment ?? '',
-        memo = tx.memo ?? '',
-        major = tx.major ?? '',
-        minor = tx.minor ?? '';
+    : merchant = tx.merchant ?? '',
+      payment = tx.payment ?? '',
+      memo = tx.memo ?? '',
+      major = tx.major ?? '',
+      minor = tx.minor ?? '';
   final String merchant, payment, memo, major, minor;
 }
 

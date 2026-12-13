@@ -23,7 +23,9 @@ class KidsView extends ConsumerWidget {
     final selected = ref.watch(kidCategoriesProvider);
     final p = context.palette;
     if (plan == null) {
-      return Center(child: Text('계획이 있어야 볼 수 있어요', style: AppText.body.copyWith(color: p.textSub)));
+      return Center(
+        child: Text('계획이 있어야 볼 수 있어요', style: AppText.body.copyWith(color: p.textSub)),
+      );
     }
     final categories = <String>[];
     for (final i in plan.items) {
@@ -43,20 +45,29 @@ class KidsView extends ConsumerWidget {
       children: [
         Padding(
           padding: const EdgeInsets.fromLTRB(AppGap.page, AppGap.xs, AppGap.page, 0),
-          child: Text('아이 것인 분류와 생활비 구성을 골라 보세요 (기억해요)',
-              style: AppText.caption.copyWith(color: p.textSub)),
+          child: Text('아이 것인 분류와 생활비 구성을 골라 보세요 (기억해요)', style: AppText.caption.copyWith(color: p.textSub)),
         ),
-        ChipBar(children: [
-          for (final c in categories)
-            FilterChip(
-                label: Text(c), selected: selected.contains(kidCategoryKey(c)), onSelected: (_) => toggle(kidCategoryKey(c))),
-        ]),
-        if (parts.isNotEmpty)
-          ChipBar(children: [
-            for (final n in parts)
+        ChipBar(
+          children: [
+            for (final c in categories)
               FilterChip(
-                  label: Text(n), selected: selected.contains(kidPartKey(n)), onSelected: (_) => toggle(kidPartKey(n))),
-          ]),
+                label: Text(c),
+                selected: selected.contains(kidCategoryKey(c)),
+                onSelected: (_) => toggle(kidCategoryKey(c)),
+              ),
+          ],
+        ),
+        if (parts.isNotEmpty)
+          ChipBar(
+            children: [
+              for (final n in parts)
+                FilterChip(
+                  label: Text(n),
+                  selected: selected.contains(kidPartKey(n)),
+                  onSelected: (_) => toggle(kidPartKey(n)),
+                ),
+            ],
+          ),
         for (final r in spending.categories)
           SectionCard(
             title: r.category,
@@ -64,19 +75,21 @@ class KidsView extends ConsumerWidget {
                 ? '계획 ${man(r.plan)}'
                 : '최근 실제 ${man(r.recentActual!)} / 계획 ${man(r.plan)}',
             list: true,
-            child: Column(children: [
-              for (final (i, it) in r.items.indexed)
-                AmountRow(
-                  title: it.name,
-                  sub: [
-                    '계획 ${man(it.monthlyAmount)}',
-                    if (it.recentActual != null) '최근 실제 ${man(it.recentActual!)}',
-                    if (it.living != null) '생활비 묶음',
-                  ].join(' · '),
-                  amount: man(it.recentActual ?? it.monthlyAmount),
-                  divider: i < r.items.length - 1,
-                ),
-            ]),
+            child: Column(
+              children: [
+                for (final (i, it) in r.items.indexed)
+                  AmountRow(
+                    title: it.name,
+                    sub: [
+                      '계획 ${man(it.monthlyAmount)}',
+                      if (it.recentActual != null) '최근 실제 ${man(it.recentActual!)}',
+                      if (it.living != null) '생활비 묶음',
+                    ].join(' · '),
+                    amount: man(it.recentActual ?? it.monthlyAmount),
+                    divider: i < r.items.length - 1,
+                  ),
+              ],
+            ),
           ),
         for (final r in spending.parts)
           SectionCard(
@@ -84,8 +97,7 @@ class KidsView extends ConsumerWidget {
             trailing: '평균 ${man(r.average)} · 생활비 구성',
             child: _MonthBars(months: r.months, plan: 0),
           ),
-        if (!spending.isEmpty)
-          const FootNote('계획 분류는 계획 문서의 최근 실제 한 값이에요 · 생활비 구성은 월별 거래 합계(일회성 제외)'),
+        if (!spending.isEmpty) const FootNote('계획 분류는 계획 문서의 최근 실제 한 값이에요 · 생활비 구성은 월별 거래 합계(일회성 제외)'),
       ],
     );
   }
@@ -101,54 +113,72 @@ class _MonthBars extends StatelessWidget {
   Widget build(BuildContext context) {
     final p = context.palette;
     final maxV = [plan, ...months.map((m) => m.amount)].fold<int>(1, (a, b) => a > b ? a : b);
-    return Column(children: [
-      for (final m in months)
-        Padding(
-          padding: const EdgeInsets.symmetric(vertical: AppGap.xxs),
-          child: Row(children: [
-            SizedBox(
-              width: AppSize.numCol / 2,
-              child: Text('${int.parse(m.month.substring(5))}월${m.partial ? '*' : ''}',
-                  style: AppText.caption.copyWith(color: p.textSub).tnum),
+    return Column(
+      children: [
+        for (final m in months)
+          Padding(
+            padding: const EdgeInsets.symmetric(vertical: AppGap.xxs),
+            child: Row(
+              children: [
+                SizedBox(
+                  width: AppSize.numCol / 2,
+                  child: Text(
+                    '${int.parse(m.month.substring(5))}월${m.partial ? '*' : ''}',
+                    style: AppText.caption.copyWith(color: p.textSub).tnum,
+                  ),
+                ),
+                Expanded(
+                  child: LayoutBuilder(
+                    builder: (context, c) {
+                      final w = c.maxWidth;
+                      final over = plan > 0 && m.amount > plan * 1.05 && !m.partial;
+                      final r = BorderRadius.circular(AppRadius.xs);
+                      return SizedBox(
+                        height: AppSize.progress,
+                        child: Stack(
+                          children: [
+                            Container(
+                              decoration: BoxDecoration(color: p.surfaceMuted, borderRadius: r),
+                            ),
+                            Container(
+                              width: w * m.amount / maxV,
+                              decoration: BoxDecoration(
+                                color: (over ? p.overMark : p.textSub).withValues(
+                                  alpha: m.partial ? AppAlpha.past : AppAlpha.barFill,
+                                ),
+                                borderRadius: r,
+                              ),
+                            ),
+                            if (plan > 0)
+                              Positioned(
+                                left: (w * plan / maxV - AppSize.planTick / 2).clamp(0.0, w - AppSize.planTick),
+                                child: Container(width: AppSize.planTick, height: AppSize.progress, color: p.ink),
+                              ),
+                          ],
+                        ),
+                      );
+                    },
+                  ),
+                ),
+                SizedBox(
+                  width: AppSize.numCol,
+                  child: Text(
+                    man(m.amount),
+                    textAlign: TextAlign.right,
+                    style: AppText.label
+                        .copyWith(color: m.partial ? p.textMuted : p.ink, fontWeight: FontWeight.w500)
+                        .tnum,
+                  ),
+                ),
+              ],
             ),
-            Expanded(
-              child: LayoutBuilder(builder: (context, c) {
-                final w = c.maxWidth;
-                final over = plan > 0 && m.amount > plan * 1.05 && !m.partial;
-                final r = BorderRadius.circular(AppRadius.xs);
-                return SizedBox(
-                  height: AppSize.progress,
-                  child: Stack(children: [
-                    Container(decoration: BoxDecoration(color: p.surfaceMuted, borderRadius: r)),
-                    Container(
-                      width: w * m.amount / maxV,
-                      decoration: BoxDecoration(
-                        color: (over ? p.overMark : p.textSub).withValues(alpha: m.partial ? AppAlpha.past : AppAlpha.barFill),
-                        borderRadius: r,
-                      ),
-                    ),
-                    if (plan > 0)
-                      Positioned(
-                        left: (w * plan / maxV - AppSize.planTick / 2).clamp(0.0, w - AppSize.planTick),
-                        child: Container(width: AppSize.planTick, height: AppSize.progress, color: p.ink),
-                      ),
-                  ]),
-                );
-              }),
-            ),
-            SizedBox(
-              width: AppSize.numCol,
-              child: Text(man(m.amount),
-                  textAlign: TextAlign.right,
-                  style: AppText.label.copyWith(color: m.partial ? p.textMuted : p.ink, fontWeight: FontWeight.w500).tnum),
-            ),
-          ]),
-        ),
-      if (months.any((m) => m.partial))
-        Align(
-          alignment: Alignment.centerRight,
-          child: Text('* 진행 중인 달', style: AppText.micro.copyWith(color: p.textMuted)),
-        ),
-    ]);
+          ),
+        if (months.any((m) => m.partial))
+          Align(
+            alignment: Alignment.centerRight,
+            child: Text('* 진행 중인 달', style: AppText.micro.copyWith(color: p.textMuted)),
+          ),
+      ],
+    );
   }
 }

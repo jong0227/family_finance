@@ -7,13 +7,7 @@ Map<String, int> _intMap(Object? v) =>
 
 /// 생활비 7개 계획 항목을 비교 단위로 묶은 것. 아이·어른 구분이 가계부에 없어 간식·잡화는 둘을 합친다.
 const livingGroups = ['잡화', '식료품·반찬', '외식·카페', '배달', '간식'];
-const livingLabels = {
-  '배달': '어른식비배달',
-  '외식·카페': '카페외식',
-  '식료품·반찬': '서채반찬비',
-  '간식': '서채간식 + 어른간식',
-  '잡화': '서채잡화 + 어른잡화',
-};
+const livingLabels = {'배달': '어른식비배달', '외식·카페': '카페외식', '식료품·반찬': '서채반찬비', '간식': '서채간식 + 어른간식', '잡화': '서채잡화 + 어른잡화'};
 
 /// 월 집계 문서 `months/{YYYY-MM}`.
 class MonthAgg {
@@ -37,15 +31,15 @@ class MonthAgg {
   int get livingTotal => living.values.fold(0, (a, b) => a + b);
 
   factory MonthAgg.fromJson(Map<String, Object?> j) => MonthAgg(
-        month: j['month'] as String,
-        consumption: _int(j['consumption']),
-        regular: _int(j['regular']),
-        oneOff: _int(j['oneOff']),
-        byCategoryRegular: _intMap(j['byCategoryRegular']),
-        living: _intMap(j['living']),
-        partial: j['partial'] == true,
-        coveredUntil: j['coveredUntil'] as String?,
-      );
+    month: j['month'] as String,
+    consumption: _int(j['consumption']),
+    regular: _int(j['regular']),
+    oneOff: _int(j['oneOff']),
+    byCategoryRegular: _intMap(j['byCategoryRegular']),
+    living: _intMap(j['living']),
+    partial: j['partial'] == true,
+    coveredUntil: j['coveredUntil'] as String?,
+  );
 }
 
 /// 계획 항목 (구분 → 지출 분류 → 항목).
@@ -118,22 +112,24 @@ class Plan {
         for (final it in (cm['items'] as List? ?? const [])) {
           final im = (it as Map).cast<String, Object?>();
           if (im['deleted'] == true) continue;
-          items.add(PlanItem(
-            id: im['id'] as String,
-            group: gm['name'] as String,
-            category: cm['name'] as String,
-            name: im['name'] as String,
-            monthlyAmount: _int(im['monthlyAmount']),
-            previousPlan: _int(im['previousPlan']),
-            recentActual: (im['recentActual'] as num?)?.toInt(),
-            payment: im['payment'] as String? ?? '',
-            accountName: accountNames[im['accountId']],
-            accountId: im['accountId'] as String?,
-            cardId: im['cardId'] as String?,
-            payDayText: im['payDayText'] as String?,
-            living: im['living'] as String?,
-            note: im['note'] as String?,
-          ));
+          items.add(
+            PlanItem(
+              id: im['id'] as String,
+              group: gm['name'] as String,
+              category: cm['name'] as String,
+              name: im['name'] as String,
+              monthlyAmount: _int(im['monthlyAmount']),
+              previousPlan: _int(im['previousPlan']),
+              recentActual: (im['recentActual'] as num?)?.toInt(),
+              payment: im['payment'] as String? ?? '',
+              accountName: accountNames[im['accountId']],
+              accountId: im['accountId'] as String?,
+              cardId: im['cardId'] as String?,
+              payDayText: im['payDayText'] as String?,
+              living: im['living'] as String?,
+              note: im['note'] as String?,
+            ),
+          );
         }
       }
     }
@@ -216,7 +212,10 @@ class Tx {
       minor: src['minor'] as String? ?? '',
       living: cls['living'] as String?,
       note: j['note'] as String? ?? '',
-      userTags: [for (final t in (j['userTags'] as List? ?? const [])) if (t is String) t],
+      userTags: [
+        for (final t in (j['userTags'] as List? ?? const []))
+          if (t is String) t,
+      ],
       noteBy: j['noteBy'] as String?,
     );
   }

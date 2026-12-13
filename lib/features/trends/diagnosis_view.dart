@@ -21,7 +21,9 @@ class DiagnosisView extends ConsumerWidget {
     final result = ref.watch(diagnosisProvider);
     final p = context.palette;
     if (plan == null || result == null) {
-      return Center(child: Text('계획이 있어야 진단할 수 있어요', style: AppText.body.copyWith(color: p.textSub)));
+      return Center(
+        child: Text('계획이 있어야 진단할 수 있어요', style: AppText.body.copyWith(color: p.textSub)),
+      );
     }
     final cut = result.cut, slack = result.slack, fixed = result.fixed;
     final insufficient = result.rows.where((r) => r.verdict == Verdict.insufficient && !r.fixed).toList();
@@ -38,28 +40,10 @@ class DiagnosisView extends ConsumerWidget {
             style: AppText.label.copyWith(color: p.textSub).tnum,
           ),
         ),
-        _Group(
-          title: '줄일 것',
-          trailing: '생활비는 6개월 근거 · 항목은 최근 실제 기준',
-          rows: cut,
-          empty: '꾸준히 초과한 항목이 없어요',
-          cut: true,
-        ),
-        _Group(
-          title: '여유 있음',
-          trailing: '계획보다 꾸준히 적게 쓴 것',
-          rows: slack,
-          empty: '꾸준히 여유 있는 항목이 없어요',
-          cut: false,
-        ),
+        _Group(title: '줄일 것', trailing: '생활비는 6개월 근거 · 항목은 최근 실제 기준', rows: cut, empty: '꾸준히 초과한 항목이 없어요', cut: true),
+        _Group(title: '여유 있음', trailing: '계획보다 꾸준히 적게 쓴 것', rows: slack, empty: '꾸준히 여유 있는 항목이 없어요', cut: false),
         if (insufficient.isNotEmpty)
-          _Group(
-            title: '판정 보류',
-            trailing: '완전한 달이 3개월 미만',
-            rows: insufficient,
-            empty: '',
-            cut: false,
-          ),
+          _Group(title: '판정 보류', trailing: '완전한 달이 3개월 미만', rows: insufficient, empty: '', cut: false),
         if (fixed.isNotEmpty)
           Panel(
             padding: const EdgeInsets.symmetric(horizontal: AppGap.md, vertical: AppGap.xs),
@@ -85,7 +69,13 @@ class DiagnosisView extends ConsumerWidget {
 }
 
 class _Group extends StatelessWidget {
-  const _Group({required this.title, required this.trailing, required this.rows, required this.empty, required this.cut});
+  const _Group({
+    required this.title,
+    required this.trailing,
+    required this.rows,
+    required this.empty,
+    required this.cut,
+  });
   final String title, trailing, empty;
   final List<DiagnosisRow> rows;
   final bool cut;
@@ -102,9 +92,9 @@ class _Group extends StatelessWidget {
               padding: const EdgeInsets.symmetric(vertical: AppGap.sm, horizontal: AppGap.xs),
               child: Text(empty, style: AppText.caption.copyWith(color: p.textMuted)),
             )
-          : Column(children: [
-              for (final (i, r) in rows.indexed) _DxRow(row: r, cut: cut, divider: i < rows.length - 1),
-            ]),
+          : Column(
+              children: [for (final (i, r) in rows.indexed) _DxRow(row: r, cut: cut, divider: i < rows.length - 1)],
+            ),
     );
   }
 }
@@ -130,8 +120,8 @@ class _DxRowState extends State<_DxRow> {
     final amount = !widget.showVerdict || r.verdict == Verdict.insufficient
         ? man(r.average)
         : widget.cut
-            ? '+${man(r.diff)}'
-            : man(r.diff);
+        ? '+${man(r.diff)}'
+        : man(r.diff);
     final judged = widget.showVerdict && r.verdict != Verdict.insufficient;
     return InkWell(
       onTap: () => setState(() => _open = !_open),
@@ -139,38 +129,59 @@ class _DxRowState extends State<_DxRow> {
       child: Container(
         constraints: const BoxConstraints(minHeight: AppSize.row),
         padding: const EdgeInsets.symmetric(vertical: AppGap.snug, horizontal: AppGap.xs),
-        decoration: BoxDecoration(border: widget.divider ? Border(bottom: BorderSide(color: p.line)) : null),
-        child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-          Row(children: [
-            Expanded(
-              child: Row(children: [
-                Flexible(child: Text(label, style: AppText.body, maxLines: 1, overflow: TextOverflow.ellipsis)),
-                if (r.scope == DiagnosisScope.living) ...[
-                  const SizedBox(width: AppGap.xs),
-                  Text('생활비', style: AppText.micro.copyWith(color: p.textMuted)),
-                ],
-              ]),
-            ),
-            const SizedBox(width: AppGap.sm),
-            MoneyText(amount, color: judged && widget.cut ? p.over : null),
-            if (r.n > 0) Icon(_open ? Icons.expand_less : Icons.expand_more, size: AppSize.icon, color: p.textMuted),
-          ]),
-          Text('평균 ${man(r.average)} / 계획 ${man(r.plan)} (${(r.ratio * 100).round()}%)',
-              style: AppText.caption.copyWith(color: p.textSub).tnum),
-          Text(r.evidence, style: AppText.caption.copyWith(color: p.textMuted).tnum),
-          if (_open && r.n > 0) ...[
-            const SizedBox(height: AppGap.xs),
-            Wrap(spacing: AppGap.md, runSpacing: AppGap.xxs, children: [
-              for (var i = 0; i < r.n; i++)
-                Text(
-                  '${int.parse(r.months[i].substring(5))}월 ${man(r.actuals[i])}',
-                  style: AppText.caption
-                      .copyWith(color: r.actuals[i] > r.plan * 1.05 ? p.over : p.textSub, fontWeight: FontWeight.w500)
-                      .tnum,
+        decoration: BoxDecoration(
+          border: widget.divider ? Border(bottom: BorderSide(color: p.line)) : null,
+        ),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Row(
+              children: [
+                Expanded(
+                  child: Row(
+                    children: [
+                      Flexible(
+                        child: Text(label, style: AppText.body, maxLines: 1, overflow: TextOverflow.ellipsis),
+                      ),
+                      if (r.scope == DiagnosisScope.living) ...[
+                        const SizedBox(width: AppGap.xs),
+                        Text('생활비', style: AppText.micro.copyWith(color: p.textMuted)),
+                      ],
+                    ],
+                  ),
                 ),
-            ]),
+                const SizedBox(width: AppGap.sm),
+                MoneyText(amount, color: judged && widget.cut ? p.over : null),
+                if (r.n > 0)
+                  Icon(_open ? Icons.expand_less : Icons.expand_more, size: AppSize.icon, color: p.textMuted),
+              ],
+            ),
+            Text(
+              '평균 ${man(r.average)} / 계획 ${man(r.plan)} (${(r.ratio * 100).round()}%)',
+              style: AppText.caption.copyWith(color: p.textSub).tnum,
+            ),
+            Text(r.evidence, style: AppText.caption.copyWith(color: p.textMuted).tnum),
+            if (_open && r.n > 0) ...[
+              const SizedBox(height: AppGap.xs),
+              Wrap(
+                spacing: AppGap.md,
+                runSpacing: AppGap.xxs,
+                children: [
+                  for (var i = 0; i < r.n; i++)
+                    Text(
+                      '${int.parse(r.months[i].substring(5))}월 ${man(r.actuals[i])}',
+                      style: AppText.caption
+                          .copyWith(
+                            color: r.actuals[i] > r.plan * 1.05 ? p.over : p.textSub,
+                            fontWeight: FontWeight.w500,
+                          )
+                          .tnum,
+                    ),
+                ],
+              ),
+            ],
           ],
-        ]),
+        ),
       ),
     );
   }

@@ -12,8 +12,5 @@ Future<void> main() async {
   await Firebase.initializeApp();
   await initializeDateFormatting('ko_KR');
   final prefs = await SharedPreferences.getInstance();
-  runApp(ProviderScope(
-    overrides: [sharedPreferencesProvider.overrideWithValue(prefs)],
-    child: const FinanceApp(),
-  ));
+  runApp(ProviderScope(overrides: [sharedPreferencesProvider.overrideWithValue(prefs)], child: const FinanceApp()));
 }

@@ -1,1 +1,5 @@
 include: package:flutter_lints/flutter.yaml
+
+# dart format 이 이 폭으로 맞춘다(폰 화면 코드라 한 줄이 길다).
+formatter:
+  page_width: 120

@@ -21,3 +21,21 @@ String man(int amount) {
   // 99.95만 이상은 소수 1자리로 반올림하면 100.0만이 되므로 정수 구간으로 본다.
   return '${_sign(amount)}${v >= 99.95 ? v.round() : v.toStringAsFixed(1)}만';
 }
+
+/// 한눈용 짧은 표기: 10만 이상은 정수 만(230만), 그보다 작거나 1억 이상은 [man] 과 같다.
+String manShort(int amount) {
+  final a = amount.abs();
+  if (a >= 100000000 || a < 100000) return man(amount);
+  final v = (a / 10000).round();
+  if (v >= 10000) return man(amount);
+  return '${_sign(amount)}$v만';
+}
+
+/// 부호를 항상 붙인 짧은 표기: +20만 · −30만 · 0.
+String manSigned(int amount) => amount == 0 ? '0' : (amount > 0 ? '+${manShort(amount)}' : manShort(amount));
+
+/// 범위 표기: 같으면 하나, 다르면 `230만~300만`.
+String manRange(int low, int high) {
+  final a = manShort(low), b = manShort(high);
+  return a == b ? a : '$a~$b';
+}

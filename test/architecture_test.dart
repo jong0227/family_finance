@@ -5,11 +5,9 @@ import 'package:flutter_test/flutter_test.dart';
 /// ARCHITECTURE 3장 의존 규칙: 화면(features)은 data 를 직접 import 하지 않는다.
 /// 공유 문서 경로('households', 'inviteCodes')는 data/shared 밖에서 쓰지 않는다.
 void main() {
-  final files = Directory('lib')
-      .listSync(recursive: true)
-      .whereType<File>()
-      .where((f) => f.path.endsWith('.dart'))
-      .toList();
+  final files = Directory(
+    'lib',
+  ).listSync(recursive: true).whereType<File>().where((f) => f.path.endsWith('.dart')).toList();
 
   String norm(File f) => f.path.replaceAll(r'\', '/');
 

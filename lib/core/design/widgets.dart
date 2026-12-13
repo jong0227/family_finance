@@ -11,11 +11,11 @@ class Panel extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => Container(
-        margin: const EdgeInsets.symmetric(horizontal: AppGap.page, vertical: AppGap.xs),
-        padding: padding,
-        decoration: BoxDecoration(color: context.palette.surface, borderRadius: BorderRadius.circular(AppRadius.lg)),
-        child: child,
-      );
+    margin: const EdgeInsets.symmetric(horizontal: AppGap.page, vertical: AppGap.xs),
+    padding: padding,
+    decoration: BoxDecoration(color: context.palette.surface, borderRadius: BorderRadius.circular(AppRadius.lg)),
+    child: child,
+  );
 }
 
 /// 구획 카드(7.1 SectionCard): 머리(제목 · 오른쪽 요약)가 카드 **안** 첫 줄. 카드 밖 제목 줄을 없애 위아래 공간을 아낀다.
@@ -37,29 +37,42 @@ class SectionCard extends StatelessWidget {
             padding: EdgeInsets.symmetric(horizontal: list ? AppGap.xs : 0),
             child: SizedBox(
               height: AppSize.sectionHead,
-              child: Row(children: [
-                Flexible(child: Text(title!, style: AppText.title, overflow: TextOverflow.ellipsis)),
-                if (trailing != null) ...[
-                  const SizedBox(width: AppGap.sm),
-                  Expanded(
-                    child: Text(trailing!,
+              child: Row(
+                children: [
+                  Flexible(
+                    child: Text(title!, style: AppText.title, overflow: TextOverflow.ellipsis),
+                  ),
+                  if (trailing != null) ...[
+                    const SizedBox(width: AppGap.sm),
+                    Expanded(
+                      child: Text(
+                        trailing!,
                         textAlign: TextAlign.right,
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,
-                        style: AppText.caption.copyWith(color: p.textSub)),
-                  ),
+                        style: AppText.caption.copyWith(color: p.textSub),
+                      ),
+                    ),
+                  ],
                 ],
-              ]),
+              ),
             ),
           );
     return Panel(
-      padding: EdgeInsets.fromLTRB(inset, head == null ? (list ? AppGap.xs : AppGap.md) : AppGap.sm, inset,
-          list ? AppGap.xs : AppGap.md),
-      child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-        ?head,
-        if (head != null && !list) const SizedBox(height: AppGap.xs),
-        child,
-      ]),
+      padding: EdgeInsets.fromLTRB(
+        inset,
+        head == null ? (list ? AppGap.xs : AppGap.md) : AppGap.sm,
+        inset,
+        list ? AppGap.xs : AppGap.md,
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          ?head,
+          if (head != null && !list) const SizedBox(height: AppGap.xs),
+          child,
+        ],
+      ),
     );
   }
 }
@@ -82,13 +95,17 @@ class MoneyText extends StatelessWidget {
     final base = style.copyWith(color: color ?? p.ink, fontFeatures: tabular ? AppText.tabular : null);
     final m = _unit.firstMatch(text);
     if (m == null) return Text(text, style: base, maxLines: 1);
-    final unit = ((style.fontSize ?? 13) >= (AppText.numMd.fontSize ?? 18) ? AppText.body : AppText.caption)
-        .copyWith(fontWeight: FontWeight.w500, color: p.textSub);
+    final unit = ((style.fontSize ?? 13) >= (AppText.numMd.fontSize ?? 18) ? AppText.body : AppText.caption).copyWith(
+      fontWeight: FontWeight.w500,
+      color: p.textSub,
+    );
     return Text.rich(
-      TextSpan(children: [
-        TextSpan(text: m.group(1)),
-        TextSpan(text: m.group(2), style: unit),
-      ]),
+      TextSpan(
+        children: [
+          TextSpan(text: m.group(1)),
+          TextSpan(text: m.group(2), style: unit),
+        ],
+      ),
       style: base,
       maxLines: 1,
     );
@@ -109,16 +126,26 @@ class KpiTile extends StatelessWidget {
       child: Container(
         padding: const EdgeInsets.symmetric(horizontal: AppGap.md, vertical: AppGap.cozy),
         decoration: BoxDecoration(color: p.surface, borderRadius: BorderRadius.circular(AppRadius.lg)),
-        child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-          Text(label, style: AppText.caption.copyWith(color: p.textMuted), maxLines: 1, overflow: TextOverflow.ellipsis),
-          const SizedBox(height: AppGap.xxs),
-          MoneyText(value, style: AppText.numMd, color: valueColor, tabular: false),
-          if (sub != null)
-            Text(sub!,
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text(
+              label,
+              style: AppText.caption.copyWith(color: p.textMuted),
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+            ),
+            const SizedBox(height: AppGap.xxs),
+            MoneyText(value, style: AppText.numMd, color: valueColor, tabular: false),
+            if (sub != null)
+              Text(
+                sub!,
                 style: AppText.caption.copyWith(color: valueColor ?? p.textSub).tnum,
                 maxLines: 1,
-                overflow: TextOverflow.ellipsis),
-        ]),
+                overflow: TextOverflow.ellipsis,
+              ),
+          ],
+        ),
       ),
     );
   }
@@ -142,61 +169,79 @@ class BudgetRow extends StatelessWidget {
     final judge = plan <= 0
         ? ''
         : over
-            ? '${man(diff)} 초과'
-            : under
-                ? '남은 ${man(-diff)}'
-                : '계획대로';
+        ? '${man(diff)} 초과'
+        : under
+        ? '남은 ${man(-diff)}'
+        : '계획대로';
     return Padding(
       padding: const EdgeInsets.symmetric(vertical: AppGap.snug),
-      child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-        Row(children: [
-          Expanded(child: Text(name, style: AppText.body, overflow: TextOverflow.ellipsis)),
-          Text('${man(actual)} / ${man(plan)}', style: AppText.label.copyWith(color: p.ink).tnum),
-          SizedBox(
-            width: AppSize.numCol,
-            child: Text(
-              judge,
-              textAlign: TextAlign.right,
-              maxLines: 1,
-              style: AppText.caption.copyWith(color: over ? p.over : p.textSub).tnum,
-            ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            children: [
+              Expanded(
+                child: Text(name, style: AppText.body, overflow: TextOverflow.ellipsis),
+              ),
+              Text('${man(actual)} / ${man(plan)}', style: AppText.label.copyWith(color: p.ink).tnum),
+              SizedBox(
+                width: AppSize.numCol,
+                child: Text(
+                  judge,
+                  textAlign: TextAlign.right,
+                  maxLines: 1,
+                  style: AppText.caption.copyWith(color: over ? p.over : p.textSub).tnum,
+                ),
+              ),
+            ],
           ),
-        ]),
-        const SizedBox(height: AppGap.xs),
-        LayoutBuilder(builder: (context, c) {
-          final w = c.maxWidth;
-          final scale = ratio > 1 ? 1 / ratio : 1.0; // 넘치면 계획 눈금을 안쪽으로
-          final planX = (w * scale).clamp(0.0, w);
-          final fill = (w * (ratio > 1 ? 1.0 : ratio)).clamp(0.0, w);
-          final r = BorderRadius.circular(AppRadius.xs);
-          return SizedBox(
-            height: AppSize.progress,
-            child: Stack(children: [
-              Container(decoration: BoxDecoration(color: p.surfaceMuted, borderRadius: r)),
-              Container(
-                  width: over ? planX : fill,
-                  decoration: BoxDecoration(color: p.textSub.withValues(alpha: AppAlpha.barFill), borderRadius: r)),
-              if (over)
-                Positioned(
-                  left: planX,
-                  child: Container(
-                      width: (w - planX).clamp(0.0, w),
-                      height: AppSize.progress,
-                      decoration: BoxDecoration(color: p.overMark, borderRadius: r)),
-                ),
-              if (plan > 0)
-                Positioned(
-                  left: (planX - AppSize.planTick / 2).clamp(0.0, w - AppSize.planTick),
-                  child: Container(width: AppSize.planTick, height: AppSize.progress, color: p.ink),
-                ),
-            ]),
-          );
-        }),
-        if (detail != null) ...[
           const SizedBox(height: AppGap.xs),
-          Text(detail!, style: AppText.caption.copyWith(color: p.textMuted)),
+          LayoutBuilder(
+            builder: (context, c) {
+              final w = c.maxWidth;
+              final scale = ratio > 1 ? 1 / ratio : 1.0; // 넘치면 계획 눈금을 안쪽으로
+              final planX = (w * scale).clamp(0.0, w);
+              final fill = (w * (ratio > 1 ? 1.0 : ratio)).clamp(0.0, w);
+              final r = BorderRadius.circular(AppRadius.xs);
+              return SizedBox(
+                height: AppSize.progress,
+                child: Stack(
+                  children: [
+                    Container(
+                      decoration: BoxDecoration(color: p.surfaceMuted, borderRadius: r),
+                    ),
+                    Container(
+                      width: over ? planX : fill,
+                      decoration: BoxDecoration(
+                        color: p.textSub.withValues(alpha: AppAlpha.barFill),
+                        borderRadius: r,
+                      ),
+                    ),
+                    if (over)
+                      Positioned(
+                        left: planX,
+                        child: Container(
+                          width: (w - planX).clamp(0.0, w),
+                          height: AppSize.progress,
+                          decoration: BoxDecoration(color: p.overMark, borderRadius: r),
+                        ),
+                      ),
+                    if (plan > 0)
+                      Positioned(
+                        left: (planX - AppSize.planTick / 2).clamp(0.0, w - AppSize.planTick),
+                        child: Container(width: AppSize.planTick, height: AppSize.progress, color: p.ink),
+                      ),
+                  ],
+                ),
+              );
+            },
+          ),
+          if (detail != null) ...[
+            const SizedBox(height: AppGap.xs),
+            Text(detail!, style: AppText.caption.copyWith(color: p.textMuted)),
+          ],
         ],
-      ]),
+      ),
     );
   }
 }
@@ -216,30 +261,32 @@ class MonthSwitcher extends StatelessWidget {
     final y = month.substring(0, 4), m = int.parse(month.substring(5));
     return SizedBox(
       height: AppSize.appBar,
-      child: Row(children: [
-        const SizedBox(width: AppGap.xs),
-        IconButton(
-          visualDensity: VisualDensity.compact,
-          iconSize: AppSize.navIcon,
-          color: p.ink,
-          onPressed: i > 0 ? () => onChanged(months[i - 1]) : null,
-          icon: const Icon(Icons.chevron_left),
-        ),
-        Text('$y년 $m월', style: AppText.title.tnum),
-        IconButton(
-          visualDensity: VisualDensity.compact,
-          iconSize: AppSize.navIcon,
-          color: p.ink,
-          onPressed: i >= 0 && i < months.length - 1 ? () => onChanged(months[i + 1]) : null,
-          icon: const Icon(Icons.chevron_right),
-        ),
-        const Spacer(),
-        if (note != null)
-          Padding(
-            padding: const EdgeInsets.only(right: AppGap.page),
-            child: Text(note!, style: AppText.caption.copyWith(color: p.textSub)),
+      child: Row(
+        children: [
+          const SizedBox(width: AppGap.xs),
+          IconButton(
+            visualDensity: VisualDensity.compact,
+            iconSize: AppSize.navIcon,
+            color: p.ink,
+            onPressed: i > 0 ? () => onChanged(months[i - 1]) : null,
+            icon: const Icon(Icons.chevron_left),
           ),
-      ]),
+          Text('$y년 $m월', style: AppText.title.tnum),
+          IconButton(
+            visualDensity: VisualDensity.compact,
+            iconSize: AppSize.navIcon,
+            color: p.ink,
+            onPressed: i >= 0 && i < months.length - 1 ? () => onChanged(months[i + 1]) : null,
+            icon: const Icon(Icons.chevron_right),
+          ),
+          const Spacer(),
+          if (note != null)
+            Padding(
+              padding: const EdgeInsets.only(right: AppGap.page),
+              child: Text(note!, style: AppText.caption.copyWith(color: p.textSub)),
+            ),
+        ],
+      ),
     );
   }
 }
@@ -295,25 +342,42 @@ class AmountRow extends StatelessWidget {
           borderRadius: selected ? BorderRadius.circular(AppRadius.md) : null,
           border: selected || !divider ? null : Border(bottom: BorderSide(color: p.line)),
         ),
-        child: Row(children: [
-          if (leading != null) ...[leading!, const SizedBox(width: AppGap.sm)],
-          Expanded(
-            child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-              Text(title,
-                  style: selected ? AppText.bodyStrong : AppText.body, maxLines: 1, overflow: TextOverflow.ellipsis),
-              if (sub != null)
-                Text(sub!,
-                    style: AppText.caption.copyWith(color: p.textSub).tnum, maxLines: 1, overflow: TextOverflow.ellipsis),
-            ]),
-          ),
-          const SizedBox(width: AppGap.sm),
-          MoneyText(amount, color: amountColor),
-          if (onTap != null)
-            Padding(
-              padding: const EdgeInsets.only(left: AppGap.xxs),
-              child: Icon(selected ? Icons.close : Icons.chevron_right, size: AppSize.icon, color: selected ? p.ink : p.textMuted),
+        child: Row(
+          children: [
+            if (leading != null) ...[leading!, const SizedBox(width: AppGap.sm)],
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    title,
+                    style: selected ? AppText.bodyStrong : AppText.body,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                  ),
+                  if (sub != null)
+                    Text(
+                      sub!,
+                      style: AppText.caption.copyWith(color: p.textSub).tnum,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                    ),
+                ],
+              ),
             ),
-        ]),
+            const SizedBox(width: AppGap.sm),
+            MoneyText(amount, color: amountColor),
+            if (onTap != null)
+              Padding(
+                padding: const EdgeInsets.only(left: AppGap.xxs),
+                child: Icon(
+                  selected ? Icons.close : Icons.chevron_right,
+                  size: AppSize.icon,
+                  color: selected ? p.ink : p.textMuted,
+                ),
+              ),
+          ],
+        ),
       ),
     );
   }
